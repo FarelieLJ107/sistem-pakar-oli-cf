@@ -62,7 +62,7 @@
     {"id": "A04", "kondisi": ["F10"], "operator": "AND", "then": "R03", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5", "status_validasi": "belum divalidasi"},
     {"id": "A05", "kondisi": ["F04"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
     {"id": "A06", "kondisi": ["F04"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
-    {"id": "A07", "kondisi": ["F06"], "operator": "AND", "then": "R03", "cf_pakar": 0.9, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A07", "kondisi": ["F06"], "operator": "AND", "then": "R03", "cf_pakar": 0.8, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
     {"id": "A08", "kondisi": ["F07"], "operator": "AND", "then": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
     {"id": "A09", "kondisi": ["F07"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
     {"id": "A10", "kondisi": ["F08"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
