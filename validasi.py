@@ -202,14 +202,29 @@ def validasi_konsultasi(basis, form):
 # Input admin (form Kelola Pengetahuan)
 # ---------------------------------------------------------------------------
 def parse_cf_pakar(teks):
-    """Ubah teks CF pakar ('0,8' atau '0.8') menjadi float 0-1."""
-    teks = _teks(teks).replace(",", ".")
+    """Ubah teks CF pakar menjadi float 0-1.
+
+    CF pakar memakai skala keyakinan yang sama dengan CF user, sehingga
+    jawaban pakar dapat ditulis sebagai label ('Yakin'), pilihan form
+    ('Yakin (0,8)'), atau angka ('0,8' / '0.8').
+    """
+    teks = _teks(teks)
     if not teks:
         raise ValueError("CF Pakar wajib diisi.")
+    pilihan = re.fullmatch(r"(.*?)\s*\(\s*([0-9.,]+)\s*\)", teks)
+    label = pilihan.group(1) if pilihan else teks
+    for nama, nilai in config.SKALA_KEYAKINAN:
+        if nama.lower() == label.strip().lower():
+            if pilihan and abs(float(pilihan.group(2).replace(",", ".")) - nilai) > 1e-9:
+                raise ValueError(f"Nilai {nama} pada skala keyakinan adalah "
+                                 f"{str(nilai).replace('.', ',')}.")
+            return nilai
+    teks = teks.replace(",", ".")
     try:
         nilai = float(teks)
     except ValueError:
-        raise ValueError("CF Pakar harus berupa angka, contoh 0,8.") from None
+        raise ValueError("CF Pakar harus berupa pilihan skala keyakinan "
+                         "(mis. Yakin) atau angka, contoh 0,8.") from None
     if not 0.0 <= nilai <= 1.0:
         raise ValueError("CF Pakar harus berada pada rentang 0 sampai 1.")
     return nilai
