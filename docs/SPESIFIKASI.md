@@ -55,7 +55,7 @@ Aturan seperti `Matic + Harian → Oli Mineral` dilarang; validasi menolak atura
 | A04 | Cepat panas | Sintetis | 0,6 | ilustrasi BAB 5 |
 | A05 | Harian | Mineral | 0,6 | nilai contoh |
 | A06 | Harian | Semi-sintetis | 0,4 | nilai contoh |
-| A07 | Balap | Sintetis | 0,9 | nilai contoh |
+| A07 | Balap | Sintetis | 0,8 (Yakin) | nilai contoh |
 | A08 | Normal | Mineral | 0,4 | nilai contoh |
 | A09 | Normal | Semi-sintetis | 0,4 | nilai contoh |
 | A10 | Boros oli | Mineral | 0,6 | nilai contoh |

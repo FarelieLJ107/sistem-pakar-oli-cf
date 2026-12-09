@@ -196,6 +196,13 @@ class TestKombinasiBanyakEvidence(unittest.TestCase):
         self.assertAlmostEqual(cf["R02"], 0.699648)
         self.assertEqual([l["aturan"] for l in proses["kombinasi"]["R02"]], ["A01", "A02", "A11"])
 
+    def test_balap_sintetis_cf_yakin(self):
+        # A07: CF pakar 0,8 (Yakin) x CF user 1,0 = 0,8
+        proses = inferensi.proses_konsultasi(muat_basis(), "F03", {"F06": 1.0})
+        self.assertEqual(proses["peringkat"][0]["id_rekomendasi"], "R03")
+        self.assertAlmostEqual(proses["peringkat"][0]["cf_akhir"], 0.8)
+        self.assertEqual(inferensi.format_persen(proses["peringkat"][0]["cf_akhir"]), "80,00%")
+
     def test_bebek_butuh_ma_atau_ma2(self):
         proses = inferensi.proses_konsultasi(muat_basis(), "F01", {"F04": 1.0})
         self.assertEqual(proses["spesifikasi"]["dibutuhkan"], ["MA", "MA2"])
