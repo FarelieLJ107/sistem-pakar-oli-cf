@@ -1,5 +1,9 @@
 """Antarmuka desktop (Tkinter/ttk) Sistem Pakar Rekomendasi Oli Sepeda Motor.
 
+Tampilan mengikuti rancangan "Rancangan UI Sistem Pakar Oli Motor"
+(tema Dark Black + Cyan). Angka pada rancangan hanya ilustrasi; semua angka
+yang tampil di aplikasi berasal dari mesin inferensi.
+
 Kelas:
     App                    : jendela utama sekaligus controller; seluruh
                              komunikasi antartab melalui App.
@@ -27,18 +31,32 @@ import validasi
 from data_manager import DataError
 from validasi import ValidasiError
 
+SUBJUDUL_KONSULTASI = ("Isi data customer, lalu pilih kondisi motor dan tingkat keyakinan Anda"
+                       f"  ·  Metode {config.IDENTITAS_METODE}")
+
 
 # ===========================================================================
-# Tema dan widget bantu
+# Tema
 # ===========================================================================
+def _tombol(s, nama, bg, fg, border, bg_aktif, tebal=False):
+    s.configure(nama, background=bg, foreground=fg, bordercolor=border, lightcolor=bg,
+                darkcolor=bg, padding=(16, 7), relief="solid", borderwidth=1,
+                font=config.FONT_TEBAL if tebal else config.FONT)
+    s.map(nama,
+          background=[("disabled", config.TAB_BG), ("pressed", bg_aktif), ("active", bg_aktif)],
+          lightcolor=[("pressed", bg_aktif), ("active", bg_aktif)],
+          darkcolor=[("pressed", bg_aktif), ("active", bg_aktif)],
+          foreground=[("disabled", config.MUTED)])
+
+
 def terapkan_tema(root):
-    """Terapkan tema Dark Black + Cyan berbasis ttk 'clam'."""
+    """Terapkan tema rancangan (Dark Black + Cyan) berbasis ttk 'clam'."""
     root.configure(bg=config.BG)
-    # Daftar dropdown Combobox adalah widget Tk klasik, diatur lewat option database.
     root.option_add("*TCombobox*Listbox.background", config.INPUT)
     root.option_add("*TCombobox*Listbox.foreground", config.TEXT)
     root.option_add("*TCombobox*Listbox.selectBackground", config.CYAN)
     root.option_add("*TCombobox*Listbox.selectForeground", config.DARK_TEXT)
+    root.option_add("*TCombobox*Listbox.font", config.FONT)
 
     s = ttk.Style(root)
     s.theme_use("clam")
@@ -48,97 +66,159 @@ def terapkan_tema(root):
         troughcolor=config.INPUT, font=config.FONT, selectbackground=config.SELEKSI,
         selectforeground=config.TEXT, insertcolor=config.TEXT, focuscolor=config.CYAN,
     )
-    s.configure("TFrame", background=config.BG)
-    s.configure("Panel.TFrame", background=config.PANEL)
-    s.configure("TLabel", background=config.BG, foreground=config.TEXT)
-    s.configure("Panel.TLabel", background=config.PANEL, foreground=config.TEXT)
-    s.configure("Muted.TLabel", background=config.PANEL, foreground=config.MUTED,
-                font=config.FONT_KECIL)
-    s.configure("Judul.TLabel", background=config.PANEL, foreground=config.CYAN,
-                font=config.FONT_JUDUL)
-    s.configure("Sub.TLabel", background=config.PANEL, foreground=config.CYAN,
-                font=config.FONT_TEBAL)
-    s.configure("Bold.TLabel", background=config.PANEL, foreground=config.TEXT,
-                font=config.FONT_TEBAL)
-    s.configure("Danger.TLabel", background=config.PANEL, foreground=config.DANGER)
-    s.configure("TLabelframe", background=config.PANEL, bordercolor=config.BORDER,
-                relief="solid", borderwidth=1)
-    s.configure("TLabelframe.Label", background=config.PANEL, foreground=config.CYAN,
-                font=config.FONT_TEBAL)
 
-    s.configure("TNotebook", background=config.BG, borderwidth=0, tabmargins=(4, 4, 4, 0))
-    s.configure("TNotebook.Tab", background=config.PANEL, foreground=config.MUTED,
-                padding=(14, 6), bordercolor=config.BORDER)
+    # Satu set gaya untuk setiap permukaan agar latar label/radio/check sama.
+    for nama, bg in config.PERMUKAAN.items():
+        s.configure(f"{nama}.TFrame", background=bg)
+        s.configure(f"{nama}.TLabel", background=bg, foreground=config.TEXT)
+        s.configure(f"{nama}.Bold.TLabel", background=bg, foreground=config.TEXT,
+                    font=config.FONT_TEBAL)
+        s.configure(f"{nama}.Muted.TLabel", background=bg, foreground=config.MUTED)
+        s.configure(f"{nama}.Hint.TLabel", background=bg, foreground=config.HINT,
+                    font=config.FONT_KECIL)
+        s.configure(f"{nama}.Cyan.TLabel", background=bg, foreground=config.CYAN,
+                    font=config.FONT_RANK_UTAMA)
+        s.configure(f"{nama}.Danger.TLabel", background=bg, foreground=config.DANGER)
+        s.configure(f"{nama}.TLabelframe", background=bg, bordercolor=config.BANNER_BORDER,
+                    lightcolor=config.BANNER_BORDER, darkcolor=config.BANNER_BORDER,
+                    relief="solid", borderwidth=1)
+        s.configure(f"{nama}.TLabelframe.Label", background=bg, foreground=config.CYAN,
+                    font=config.FONT_LEGEND)
+        for jenis in ("TRadiobutton", "TCheckbutton"):
+            s.configure(f"{nama}.{jenis}", background=bg, foreground=config.TEXT,
+                        indicatorbackground=config.INPUT, indicatorforeground=config.CYAN,
+                        upperbordercolor=config.INPUT_BORDER,
+                        lowerbordercolor=config.INPUT_BORDER, focuscolor=bg)
+            s.map(f"{nama}.{jenis}",
+                  background=[("active", bg)],
+                  foreground=[("disabled", config.NONAKTIF), ("active", config.CYAN)],
+                  indicatorbackground=[("disabled", bg), ("pressed", config.BORDER)],
+                  upperbordercolor=[("disabled", config.NONAKTIF)],
+                  lowerbordercolor=[("disabled", config.NONAKTIF)])
+        s.map(f"{nama}.TCheckbutton",
+              indicatorbackground=[("disabled", bg), ("selected", config.CYAN)],
+              indicatorforeground=[("selected", config.DARK_TEXT)])
+
+    # LabelFrame bergaya fieldset: di luar garis = warna panel, isi diberi latar sendiri.
+    s.configure("Kotak.TLabelframe", background=config.PANEL, bordercolor=config.BANNER_BORDER,
+                lightcolor=config.BANNER_BORDER, darkcolor=config.BANNER_BORDER,
+                relief="solid", borderwidth=1)
+    s.configure("Kotak.TLabelframe.Label", background=config.PANEL, foreground=config.CYAN,
+                font=config.FONT_LEGEND)
+
+    # Notebook utama dan subtab admin
+    s.configure("TNotebook", background=config.BG, borderwidth=1, bordercolor=config.BORDER,
+                lightcolor=config.PANEL, darkcolor=config.PANEL, tabmargins=(12, 8, 12, 0))
+    s.configure("TNotebook.Tab", background=config.TAB_BG, foreground=config.TEXT,
+                padding=(14, 6), bordercolor=config.BORDER, lightcolor=config.TAB_BG,
+                font=config.FONT_TEBAL)
     s.map("TNotebook.Tab",
           background=[("selected", config.CYAN), ("active", config.BORDER)],
-          foreground=[("selected", config.DARK_TEXT), ("active", config.TEXT)])
-    s.configure("Inner.TNotebook", background=config.PANEL)
+          foreground=[("selected", config.DARK_TEXT)],
+          bordercolor=[("selected", config.CYAN_BORDER)],
+          lightcolor=[("selected", config.CYAN)])
+    s.configure("Sub.TNotebook", background=config.PANEL, tabmargins=(0, 0, 0, 0))
+    s.configure("Sub.TNotebook.Tab", padding=(12, 5))
 
-    s.configure("TButton", background=config.PANEL, foreground=config.TEXT,
-                bordercolor=config.BORDER, padding=(12, 5))
-    s.map("TButton",
-          background=[("disabled", config.PANEL), ("pressed", config.BORDER),
-                      ("active", config.BORDER)],
-          foreground=[("disabled", config.MUTED)])
-    s.configure("Primary.TButton", background=config.CYAN, foreground=config.DARK_TEXT,
-                font=config.FONT_TEBAL, bordercolor=config.CYAN)
-    s.map("Primary.TButton",
-          background=[("disabled", config.BORDER), ("pressed", config.CYAN_HOVER),
-                      ("active", config.CYAN_HOVER)],
-          foreground=[("disabled", config.MUTED), ("active", config.DARK_TEXT)])
-    s.configure("Danger.TButton", background=config.DANGER, foreground=config.DARK_TEXT,
-                bordercolor=config.DANGER)
-    s.map("Danger.TButton",
-          background=[("pressed", config.DANGER_HOVER), ("active", config.DANGER_HOVER)],
-          foreground=[("active", config.DARK_TEXT)])
+    # Tombol
+    _tombol(s, "Primary.TButton", config.CYAN, config.DARK_TEXT, config.CYAN_BORDER,
+            config.CYAN_HOVER, tebal=True)
+    s.map("Primary.TButton", foreground=[("disabled", config.MUTED), ("active", config.DARK_TEXT)])
+    _tombol(s, "Secondary.TButton", config.TAB_BG, config.TEXT, config.BORDER, config.BORDER)
+    _tombol(s, "TButton", config.TAB_BG, config.TEXT, config.BORDER, config.BORDER)
+    _tombol(s, "Dark.TButton", config.INPUT, config.TEXT, config.INPUT_BORDER, config.TAB_BG)
+    _tombol(s, "Danger.TButton", config.INPUT, config.DANGER, config.DANGER, "#2A1215")
+    s.configure("Kecil.Secondary.TButton", padding=(10, 3), font=config.FONT_KECIL)
 
-    for nama in ("TRadiobutton", "TCheckbutton"):
-        s.configure(nama, background=config.PANEL, foreground=config.TEXT,
-                    indicatorbackground=config.INPUT, indicatorforeground=config.CYAN,
-                    upperbordercolor=config.BORDER, lowerbordercolor=config.BORDER)
-        s.map(nama,
-              background=[("active", config.PANEL)],
-              foreground=[("disabled", config.MUTED), ("active", config.CYAN)],
-              indicatorbackground=[("selected", config.INPUT), ("pressed", config.BORDER)])
-
-    s.configure("TCombobox", fieldbackground=config.INPUT, background=config.PANEL,
-                foreground=config.TEXT, arrowcolor=config.CYAN, bordercolor=config.BORDER)
+    # Input
+    s.configure("TEntry", fieldbackground=config.INPUT, foreground=config.TEXT,
+                bordercolor=config.INPUT_BORDER, lightcolor=config.INPUT,
+                darkcolor=config.INPUT, insertcolor=config.TEXT, padding=(5, 4))
+    s.map("TEntry", fieldbackground=[("disabled", config.PANEL)],
+          foreground=[("disabled", config.MUTED)],
+          bordercolor=[("focus", config.CYAN)], lightcolor=[("focus", config.INPUT)])
+    s.configure("TCombobox", fieldbackground=config.INPUT, background=config.INPUT,
+                foreground=config.TEXT, arrowcolor=config.TEXT, bordercolor=config.INPUT_BORDER,
+                lightcolor=config.INPUT, darkcolor=config.INPUT, padding=(5, 3))
     s.map("TCombobox",
           fieldbackground=[("readonly", config.INPUT), ("disabled", config.PANEL)],
+          background=[("active", config.TAB_BG)],
           foreground=[("readonly", config.TEXT), ("disabled", config.MUTED)],
+          bordercolor=[("focus", config.CYAN)],
           selectbackground=[("readonly", config.INPUT)],
           selectforeground=[("readonly", config.TEXT)])
-    s.configure("TEntry", fieldbackground=config.INPUT, foreground=config.TEXT,
-                bordercolor=config.BORDER, insertcolor=config.TEXT)
-    s.map("TEntry", fieldbackground=[("disabled", config.PANEL), ("readonly", config.PANEL)],
-          foreground=[("disabled", config.MUTED)], bordercolor=[("focus", config.CYAN)])
 
+    # Tabel
     s.configure("Treeview", background=config.INPUT, fieldbackground=config.INPUT,
-                foreground=config.TEXT, rowheight=26, bordercolor=config.BORDER)
+                foreground=config.TEXT, rowheight=28, bordercolor=config.INPUT_BORDER,
+                lightcolor=config.INPUT, darkcolor=config.INPUT, borderwidth=1)
     s.map("Treeview", background=[("selected", config.SELEKSI)],
           foreground=[("selected", config.TEXT)])
-    s.configure("Treeview.Heading", background=config.PANEL, foreground=config.CYAN,
-                font=config.FONT_TEBAL, bordercolor=config.BORDER, relief="flat")
-    s.map("Treeview.Heading", background=[("active", config.BORDER)])
+    s.configure("Treeview.Heading", background=config.PANEL_KARTU, foreground=config.TEXT,
+                font=config.FONT_TEBAL, bordercolor=config.INPUT_BORDER,
+                lightcolor=config.PANEL_KARTU, darkcolor=config.PANEL_KARTU, relief="flat",
+                padding=(8, 6))
+    s.map("Treeview.Heading", background=[("active", config.TAB_BG)])
 
-    s.configure("Cyan.Horizontal.TProgressbar", troughcolor=config.INPUT,
-                background=config.CYAN, bordercolor=config.BORDER,
-                lightcolor=config.CYAN, darkcolor=config.CYAN)
+    # Progress bar & scrollbar
+    for nama, warna in (("Utama", config.CYAN), ("Lain", config.BAR_LAIN)):
+        s.configure(f"{nama}.Horizontal.TProgressbar", troughcolor=config.INPUT,
+                    background=warna, bordercolor=config.BAR_BORDER, lightcolor=warna,
+                    darkcolor=warna, thickness=10)
     for nama in ("Vertical.TScrollbar", "Horizontal.TScrollbar"):
-        s.configure(nama, background=config.PANEL, troughcolor=config.INPUT,
-                    arrowcolor=config.CYAN, bordercolor=config.BORDER)
-        s.map(nama, background=[("active", config.BORDER)])
+        s.configure(nama, background=config.BAR_BORDER, troughcolor="#1C2733",
+                    arrowcolor=config.TEXT, bordercolor="#1C2733", lightcolor=config.BAR_BORDER,
+                    darkcolor=config.BAR_BORDER, gripcount=0)
+        s.map(nama, background=[("active", config.MUTED)])
 
 
-def buat_text(parent, tinggi=10, mono=False, lebar=40):
+# ===========================================================================
+# Widget bantu
+# ===========================================================================
+def buat_banner(parent, judul, subjudul=None):
+    """Banner judul bergaya rancangan (latar #0E2A33, garis #0E7490, teks tengah)."""
+    banner = tk.Frame(parent, bg=config.BANNER, highlightthickness=1,
+                      highlightbackground=config.BANNER_BORDER, padx=10, pady=10)
+    judul_label = tk.Label(banner, text=judul, bg=config.BANNER, fg=config.TEXT_TERANG,
+                           font=config.FONT_JUDUL)
+    judul_label.pack()
+    sub_label = None
+    if subjudul is not None:
+        sub_label = tk.Label(banner, text=subjudul, bg=config.BANNER, fg=config.TEXT,
+                             font=config.FONT)
+        sub_label.pack(pady=(2, 0))
+    banner.judul = judul_label
+    banner.sub = sub_label
+    return banner
+
+
+def buat_kotak(parent, judul, permukaan, padding=(12, 4, 12, 10), **opsi):
+    """LabelFrame bergaya fieldset rancangan. Mengembalikan (labelframe, isi).
+
+    ``isi`` adalah frame berlatar ``permukaan`` tempat widget ditaruh.
+    """
+    kotak = ttk.Labelframe(parent, text=f" {judul} ", style="Kotak.TLabelframe", padding=1,
+                           **opsi)
+    isi = ttk.Frame(kotak, style=f"{permukaan}.TFrame", padding=padding)
+    isi.pack(fill="both", expand=True)
+    return kotak, isi
+
+
+def buat_header_cyan(parent, judul):
+    """Header penuh berwarna cyan untuk jendela pop-up."""
+    return tk.Label(parent, text=judul, bg=config.CYAN, fg=config.DARK_TEXT,
+                    font=config.FONT_JUDUL, pady=12)
+
+
+def buat_text(parent, tinggi=10, mono=False, lebar=40, garis=config.INPUT_BORDER):
     """Buat tk.Text read-only + Scrollbar vertikal. Mengembalikan (frame, text)."""
-    bingkai = ttk.Frame(parent, style="Panel.TFrame")
+    bingkai = tk.Frame(parent, bg=config.INPUT, highlightthickness=1, highlightbackground=garis)
     teks = tk.Text(
         bingkai, height=tinggi, width=lebar, wrap="word", bg=config.INPUT, fg=config.TEXT,
-        insertbackground=config.TEXT, relief="flat", padx=8, pady=6,
-        font=config.FONT_MONO if mono else config.FONT, highlightthickness=1,
-        highlightbackground=config.BORDER, highlightcolor=config.CYAN,
+        insertbackground=config.TEXT, relief="flat", padx=8, pady=6, borderwidth=0,
+        font=config.FONT_MONO if mono else config.FONT, highlightthickness=0,
         selectbackground=config.SELEKSI, selectforeground=config.TEXT, state="disabled",
+        spacing1=1, spacing3=1,
     )
     scroll = ttk.Scrollbar(bingkai, orient="vertical", command=teks.yview)
     teks.configure(yscrollcommand=scroll.set)
@@ -160,9 +240,42 @@ def buat_listbox(parent, tinggi=6):
         parent, height=tinggi, selectmode="multiple", exportselection=False,
         bg=config.INPUT, fg=config.TEXT, selectbackground=config.CYAN,
         selectforeground=config.DARK_TEXT, highlightthickness=1,
-        highlightbackground=config.BORDER, highlightcolor=config.CYAN, relief="flat",
-        font=config.FONT_KECIL, activestyle="none",
+        highlightbackground=config.INPUT_BORDER, highlightcolor=config.CYAN, relief="flat",
+        font=config.FONT, activestyle="none", borderwidth=0,
     )
+
+
+def buat_tabel(parent, kolom, tinggi=None):
+    """Treeview + scrollbar di dalam bingkai bergaris. Mengembalikan (bingkai, tree).
+
+    ``kolom`` = daftar (kunci, judul, lebar, rata_isi, rata_judul).
+    """
+    bingkai = tk.Frame(parent, bg=config.INPUT, highlightthickness=1,
+                       highlightbackground=config.INPUT_BORDER)
+    tree = ttk.Treeview(bingkai, columns=[k[0] for k in kolom], show="headings",
+                        selectmode="browse", height=tinggi or 10)
+    for kunci, judul, lebar, rata, rata_judul in kolom:
+        tree.heading(kunci, text=judul, anchor=rata_judul)
+        tree.column(kunci, width=lebar, minwidth=40, anchor=rata)
+    scroll = ttk.Scrollbar(bingkai, orient="vertical", command=tree.yview)
+    tree.configure(yscrollcommand=scroll.set)
+    tree.pack(side="left", fill="both", expand=True)
+    scroll.pack(side="right", fill="y")
+    return bingkai, tree
+
+
+def teks_keyakinan(label, nilai):
+    """'Cukup Yakin', 0.6 -> 'Cukup Yakin (0,6)' (format rancangan)."""
+    return f"{label} ({inferensi.format_angka(nilai)})"
+
+
+PILIHAN_KEYAKINAN = tuple(teks_keyakinan(l, n) for l, n in config.SKALA_KEYAKINAN)
+LABEL_DARI_PILIHAN = {teks_keyakinan(l, n): l for l, n in config.SKALA_KEYAKINAN}
+
+
+def jaso_ringkas(kode):
+    """['MA', 'MA2'] -> 'JASO MA/MA2'."""
+    return "JASO " + "/".join(kode) if kode else ""
 
 
 def format_detail_riwayat(record):
@@ -209,7 +322,7 @@ class KonsultasiTab(ttk.Frame):
     """Form konsultasi: faktor kondisi motor, data customer, dan hasil."""
 
     def __init__(self, master, app):
-        super().__init__(master, padding=config.PAD)
+        super().__init__(master, style="panel.TFrame", padding=config.PAD)
         self.app = app
         self.var_motor = tk.StringVar()
         self.var_intensitas = tk.StringVar()
@@ -220,75 +333,60 @@ class KonsultasiTab(ttk.Frame):
         self.var_tanggal = tk.StringVar()
         self.kondisi = {}
 
-        self._bangun_banner()
-        atas = ttk.Frame(self)
+        buat_banner(self, config.NAMA_APLIKASI, SUBJUDUL_KONSULTASI).pack(fill="x")
+
+        atas = ttk.Frame(self, style="panel.TFrame")
         atas.pack(fill="x", pady=(config.PAD, 0))
-        atas.columnconfigure(0, weight=3)
-        atas.columnconfigure(1, weight=2)
+        atas.columnconfigure(0, weight=1)
+        atas.columnconfigure(1, weight=0, minsize=280)
         self._bangun_faktor(atas)
         self._bangun_customer(atas)
+
+        tombol = ttk.Frame(self, style="panel.TFrame")
+        tombol.pack(fill="x", pady=(config.PAD, 0))
+        ttk.Button(tombol, text="Jalankan Konsultasi", style="Primary.TButton",
+                   command=self._jalankan).pack(side="left")
+        ttk.Button(tombol, text="Reset Form", style="Secondary.TButton",
+                   command=self.reset_form).pack(side="left", padx=(config.PAD, 0))
+
         self._bangun_hasil()
         self.muat_ulang_faktor()
         self._perbarui_jam()
 
     # ---- Pembangunan widget ------------------------------------------------
-    def _bangun_banner(self):
-        banner = ttk.Frame(self, style="Panel.TFrame", padding=(14, 8))
-        banner.pack(fill="x")
-        ttk.Label(banner, text=config.NAMA_APLIKASI, style="Judul.TLabel").pack(anchor="w")
-        ttk.Label(banner, text=f"{config.DESKRIPSI_APLIKASI}   |   Metode: "
-                  f"{config.IDENTITAS_METODE}", style="Muted.TLabel").pack(anchor="w")
-
     def _bangun_faktor(self, parent):
-        frame = ttk.Labelframe(parent, text="Faktor Kondisi Motor", padding=config.PAD)
-        frame.grid(row=0, column=0, sticky="nsew", padx=(0, config.PAD))
-        self.isi_faktor = ttk.Frame(frame, style="Panel.TFrame")
-        self.isi_faktor.pack(fill="both", expand=True)
+        kotak, self.isi_faktor = buat_kotak(parent, "Faktor Kondisi Motor", "faktor")
+        kotak.grid(row=0, column=0, sticky="nsew", padx=(0, config.PAD))
 
     def _bangun_customer(self, parent):
-        kanan = ttk.Frame(parent)
-        kanan.grid(row=0, column=1, sticky="nsew")
-        frame = ttk.Labelframe(kanan, text="Data Customer", padding=config.PAD)
-        frame.pack(fill="x")
-        frame.columnconfigure(1, weight=1)
-        for baris, (label, var) in enumerate((
-            ("Nama Customer", self.var_nama),
-            ("No. HP", self.var_no_hp),
-            ("Merek/Tipe Motor", self.var_merek),
-        )):
-            ttk.Label(frame, text=label, style="Panel.TLabel").grid(
-                row=baris, column=0, sticky="w", pady=3, padx=(0, config.PAD))
-            ttk.Entry(frame, textvariable=var, width=30).grid(
-                row=baris, column=1, sticky="ew", pady=3)
-        ttk.Label(frame, text="Tanggal Konsultasi", style="Panel.TLabel").grid(
-            row=3, column=0, sticky="w", pady=3)
-        ttk.Label(frame, textvariable=self.var_tanggal, style="Bold.TLabel").grid(
-            row=3, column=1, sticky="w", pady=3)
-        ttk.Label(frame, text="Tanggal diisi otomatis dari jam komputer. "
-                  "No. HP: 08..., 628..., atau +628...", style="Muted.TLabel",
-                  wraplength=330).grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
-
-        tombol = ttk.Frame(kanan)
-        tombol.pack(fill="x", pady=(config.PAD, 0))
-        ttk.Button(tombol, text="Jalankan Konsultasi", style="Primary.TButton",
-                   command=self._jalankan).pack(side="left", fill="x", expand=True,
-                                                padx=(0, config.PAD_KECIL))
-        ttk.Button(tombol, text="Reset Form", command=self.reset_form).pack(
-            side="left", fill="x", expand=True)
+        kotak, frame = buat_kotak(parent, "Data Customer", "kartu")
+        kotak.grid(row=0, column=1, sticky="nsew")
+        for label, var in (("Nama Customer", self.var_nama), ("No. HP", self.var_no_hp),
+                           ("Merek / Tipe Motor", self.var_merek)):
+            ttk.Label(frame, text=label, style="kartu.TLabel").pack(anchor="w", pady=(4, 2))
+            ttk.Entry(frame, textvariable=var, width=32).pack(fill="x")
+        ttk.Label(frame, text="Tanggal konsultasi diisi otomatis", style="kartu.Hint.TLabel").pack(
+            anchor="w", pady=(10, 0))
+        ttk.Label(frame, textvariable=self.var_tanggal, style="kartu.Hint.TLabel").pack(anchor="w")
 
     def _bangun_hasil(self):
-        frame = ttk.Labelframe(self, text="Hasil Konsultasi", padding=config.PAD)
-        frame.pack(fill="both", expand=True, pady=(config.PAD, 0))
-        frame.columnconfigure(0, weight=3)
-        frame.columnconfigure(1, weight=2)
-        frame.rowconfigure(1, weight=1)
-        ttk.Label(frame, text="Log Proses", style="Sub.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(frame, text="Kesimpulan", style="Sub.TLabel").grid(
-            row=0, column=1, sticky="w", padx=(config.PAD, 0))
-        bingkai_log, self.text_log = buat_text(frame, tinggi=8, mono=True)
-        bingkai_log.grid(row=1, column=0, sticky="nsew")
-        bingkai_kes, self.text_kesimpulan = buat_text(frame, tinggi=8)
-        bingkai_kes.grid(row=1, column=1, sticky="nsew", padx=(config.PAD, 0))
+        kotak, frame = buat_kotak(self, "Hasil Konsultasi", "banner", padding=(12, 2, 12, 10))
+        kotak.pack(fill="both", expand=True, pady=(config.PAD, 0))
+        ttk.Label(frame, text="Log Proses:", style="banner.Bold.TLabel").pack(anchor="w", pady=(0, 3))
+        bingkai_log, self.text_log = buat_text(frame, tinggi=6, mono=True)
+        bingkai_log.pack(fill="both", expand=True)
+        ttk.Label(frame, text="Kesimpulan:", style="banner.Bold.TLabel").pack(anchor="w", pady=(6, 3))
+        bingkai_kes, self.text_kesimpulan = buat_text(frame, tinggi=4)
+        bingkai_kes.pack(fill="x")
+
+    def _judul_bagian(self, teks, petunjuk, garis):
+        isi = self.isi_faktor
+        if garis:
+            tk.Frame(isi, bg=config.SEPARATOR, height=1).pack(fill="x", pady=(6, 6))
+        baris = ttk.Frame(isi, style="faktor.TFrame")
+        baris.pack(fill="x")
+        ttk.Label(baris, text=teks, style="faktor.Bold.TLabel").pack(side="left")
+        ttk.Label(baris, text=f" ({petunjuk})", style="faktor.Muted.TLabel").pack(side="left")
 
     def muat_ulang_faktor(self):
         """Bangun ulang pilihan faktor dari basis pengetahuan aktif."""
@@ -302,70 +400,76 @@ class KonsultasiTab(ttk.Frame):
             if var.get() not in {f["id"] for f in per_kategori[kategori]}:
                 var.set("")
 
-        isi = self.isi_faktor
-        baris = 0
-        ttk.Label(isi, text="A. Jenis Motor", style="Sub.TLabel").grid(
-            row=baris, column=0, columnspan=2, sticky="w")
-        baris += 1
-        kotak = ttk.Frame(isi, style="Panel.TFrame")
-        kotak.grid(row=baris, column=0, columnspan=2, sticky="w", padx=(14, 0), pady=(2, 6))
+        # A. Jenis motor
+        self._judul_bagian("A. Jenis Motor",
+                           "pilih satu · CF pengguna otomatis 1,0 · menentukan JASO", garis=False)
+        baris = ttk.Frame(self.isi_faktor, style="faktor.TFrame")
+        baris.pack(fill="x", pady=(4, 0))
         for f in per_kategori[config.KATEGORI_JENIS_MOTOR]:
-            ttk.Radiobutton(kotak, text=f["nama"], value=f["id"],
-                            variable=self.var_motor).pack(side="left", padx=(0, 14))
-        ttk.Label(kotak, text="CF user otomatis 1,0 (menentukan spesifikasi JASO)",
-                  style="Muted.TLabel").pack(side="left")
-        baris += 1
+            ttk.Radiobutton(baris, text=f["nama"], value=f["id"], variable=self.var_motor,
+                            style="faktor.TRadiobutton").pack(side="left", padx=(4, 28))
 
-        ttk.Label(isi, text="B. Intensitas Penggunaan", style="Sub.TLabel").grid(
-            row=baris, column=0, columnspan=2, sticky="w")
-        baris += 1
-        kotak = ttk.Frame(isi, style="Panel.TFrame")
-        kotak.grid(row=baris, column=0, columnspan=2, sticky="w", padx=(14, 0), pady=(2, 6))
+        # B. Intensitas
+        self._judul_bagian("B. Intensitas Penggunaan", "pilih satu", garis=True)
+        baris = ttk.Frame(self.isi_faktor, style="faktor.TFrame")
+        baris.pack(fill="x", pady=(4, 0))
         for f in per_kategori[config.KATEGORI_INTENSITAS]:
-            ttk.Radiobutton(kotak, text=f["nama"], value=f["id"],
-                            variable=self.var_intensitas).pack(side="left", padx=(0, 14))
-        ttk.Label(kotak, text="Keyakinan:", style="Panel.TLabel").pack(side="left", padx=(6, 4))
-        ttk.Combobox(kotak, textvariable=self.var_keyakinan_intensitas, state="readonly",
-                     values=config.LABEL_KEYAKINAN, width=14).pack(side="left")
-        baris += 1
+            ttk.Radiobutton(baris, text=f["nama"], value=f["id"], variable=self.var_intensitas,
+                            style="faktor.TRadiobutton").pack(side="left", padx=(4, 28))
+        ttk.Combobox(baris, textvariable=self.var_keyakinan_intensitas, state="readonly",
+                     values=PILIHAN_KEYAKINAN, width=19).pack(side="right")
+        ttk.Label(baris, text="Keyakinan", style="faktor.TLabel").pack(side="right", padx=(0, 6))
 
-        ttk.Label(isi, text="C. Kondisi Mesin", style="Sub.TLabel").grid(
-            row=baris, column=0, columnspan=2, sticky="w")
-        baris += 1
-        for f in per_kategori[config.KATEGORI_KONDISI]:
+        # C. Kondisi mesin (grid 2 kolom)
+        self._judul_bagian("C. Kondisi Mesin", "boleh lebih dari satu · Normal eksklusif",
+                           garis=True)
+        grid = ttk.Frame(self.isi_faktor, style="faktor.TFrame")
+        grid.pack(fill="x", pady=(4, 0))
+        grid.columnconfigure(0, weight=1, uniform="kondisi")
+        grid.columnconfigure(1, weight=1, uniform="kondisi")
+        for nomor, f in enumerate(per_kategori[config.KATEGORI_KONDISI]):
+            sel = ttk.Frame(grid, style="faktor.TFrame")
+            sel.grid(row=nomor // 2, column=nomor % 2, sticky="ew",
+                     padx=(0, 20 if nomor % 2 == 0 else 0), pady=1)
             var = tk.BooleanVar(value=False)
             var_yakin = tk.StringVar()
-            teks = f["nama"] + (" (eksklusif)" if f["tipe_input"] == "exclusive" else "")
-            ttk.Checkbutton(isi, text=teks, variable=var,
-                            command=lambda fid=f["id"]: self._on_kondisi(fid)).grid(
-                row=baris, column=0, sticky="w", padx=(14, 10), pady=1)
-            combo = ttk.Combobox(isi, textvariable=var_yakin, state="readonly",
-                                 values=config.LABEL_KEYAKINAN, width=14)
-            combo.grid(row=baris, column=1, sticky="w", pady=1)
-            combo.grid_remove()
+            cek = ttk.Checkbutton(sel, text=f["nama"], variable=var, style="faktor.TCheckbutton",
+                                  command=lambda fid=f["id"]: self._on_kondisi(fid))
+            cek.pack(side="left", padx=(4, 0), pady=3)
+            combo = ttk.Combobox(sel, textvariable=var_yakin, state="readonly",
+                                 values=PILIHAN_KEYAKINAN, width=19)
             self.kondisi[f["id"]] = {"faktor": f, "var": var, "var_keyakinan": var_yakin,
-                                     "combo": combo}
-            baris += 1
+                                     "combo": combo, "cek": cek}
+        self._perbarui_kondisi()
 
     # ---- Perilaku form ----------------------------------------------------
-    def _sembunyikan_kondisi(self, data):
-        data["var"].set(False)
-        data["var_keyakinan"].set("")
-        data["combo"].grid_remove()
-
     def _on_kondisi(self, id_faktor):
-        """Atur eksklusivitas kondisi Normal dan tampilkan Combobox keyakinan."""
         data = self.kondisi[id_faktor]
         if not data["var"].get():
-            self._sembunyikan_kondisi(data)
-            return
-        eksklusif = data["faktor"]["tipe_input"] == "exclusive"
-        for fid, lain in self.kondisi.items():
-            if fid == id_faktor or not lain["var"].get():
-                continue
-            if eksklusif or lain["faktor"]["tipe_input"] == "exclusive":
-                self._sembunyikan_kondisi(lain)
-        data["combo"].grid()
+            data["var_keyakinan"].set("")
+        self._perbarui_kondisi()
+
+    def _perbarui_kondisi(self):
+        """Normal eksklusif: bila Normal dicentang kondisi lain nonaktif, dan sebaliknya.
+
+        Combobox keyakinan hanya tampil untuk kondisi yang dicentang.
+        """
+        dicentang = [d for d in self.kondisi.values() if d["var"].get()]
+        ada_eksklusif = any(d["faktor"]["tipe_input"] == "exclusive" for d in dicentang)
+        ada_lain = any(d["faktor"]["tipe_input"] != "exclusive" for d in dicentang)
+        for data in self.kondisi.values():
+            eksklusif = data["faktor"]["tipe_input"] == "exclusive"
+            nonaktif = ada_lain if eksklusif else ada_eksklusif
+            if nonaktif and data["var"].get():  # data lama yang bertentangan
+                data["var"].set(False)
+                data["var_keyakinan"].set("")
+            data["cek"].state(["disabled"] if nonaktif else ["!disabled"])
+            data["cek"].configure(
+                text=data["faktor"]["nama"] + (" (nonaktif)" if nonaktif else ""))
+            if data["var"].get():
+                data["combo"].pack(side="right")
+            else:
+                data["combo"].pack_forget()
 
     def _perbarui_jam(self):
         self.var_tanggal.set(datetime.now().strftime(config.FORMAT_TANGGAL))
@@ -379,9 +483,9 @@ class KonsultasiTab(ttk.Frame):
             "merek_tipe_motor": self.var_merek.get(),
             "jenis_motor": self.var_motor.get() or None,
             "intensitas": self.var_intensitas.get() or None,
-            "keyakinan_intensitas": self.var_keyakinan_intensitas.get() or None,
+            "keyakinan_intensitas": LABEL_DARI_PILIHAN.get(self.var_keyakinan_intensitas.get()),
             "kondisi_mesin": {
-                fid: d["var_keyakinan"].get() or None
+                fid: LABEL_DARI_PILIHAN.get(d["var_keyakinan"].get())
                 for fid, d in self.kondisi.items() if d["var"].get()
             },
         }
@@ -394,7 +498,9 @@ class KonsultasiTab(ttk.Frame):
                     self.var_nama, self.var_no_hp, self.var_merek):
             var.set("")
         for data in self.kondisi.values():
-            self._sembunyikan_kondisi(data)
+            data["var"].set(False)
+            data["var_keyakinan"].set("")
+        self._perbarui_kondisi()
         isi_text(self.text_log, "")
         isi_text(self.text_kesimpulan, "")
 
@@ -409,96 +515,101 @@ class KonsultasiTab(ttk.Frame):
 class HasilKonsultasiWindow(tk.Toplevel):
     """Pop-up ringkasan hasil konsultasi dari snapshot record riwayat."""
 
+    LEBAR_TEKS = 480
+
     def __init__(self, app, record, tersimpan=True):
         super().__init__(app)
         self.app = app
         self.title("Hasil Konsultasi")
         self.geometry(config.UKURAN_HASIL)
-        self.configure(bg=config.BG)
+        self.configure(bg=config.INPUT, highlightthickness=1,
+                       highlightbackground=config.INPUT_BORDER)
         self.transient(app)
 
-        isi = ttk.Frame(self, style="Panel.TFrame", padding=config.PAD * 2)
+        buat_header_cyan(self, "HASIL KONSULTASI").pack(fill="x")
+        isi = ttk.Frame(self, style="panel.TFrame", padding=(20, 16))
         isi.pack(fill="both", expand=True)
-        ttk.Label(isi, text="Hasil Konsultasi", style="Judul.TLabel").pack(anchor="w")
         if not tersimpan:
             ttk.Label(isi, text="Catatan: konsultasi ini BELUM tersimpan ke riwayat.",
-                      style="Danger.TLabel").pack(anchor="w")
+                      style="panel.Danger.TLabel").pack(anchor="w", pady=(0, 8))
+
+        tombol = ttk.Frame(isi, style="panel.TFrame")
+        tombol.pack(side="bottom", pady=(12, 0))
+        ttk.Button(tombol, text="Lihat Riwayat", style="Secondary.TButton",
+                   command=self._lihat_riwayat).pack(side="left", padx=(0, config.PAD))
+        ttk.Button(tombol, text="Tutup", style="Primary.TButton", width=10,
+                   command=self.destroy).pack(side="left")
 
         self._bagian_customer(isi, record)
         self._bagian_ranking(isi, record)
         self._bagian_saran(isi, record)
-
-        tombol = ttk.Frame(isi, style="Panel.TFrame")
-        tombol.pack(fill="x", pady=(config.PAD, 0))
-        ttk.Button(tombol, text="Tutup", command=self.destroy).pack(side="right")
-        ttk.Button(tombol, text="Lihat Riwayat", style="Primary.TButton",
-                   command=self._lihat_riwayat).pack(side="right", padx=(0, config.PAD))
         self.focus_set()
 
     def _bagian_customer(self, parent, record):
-        frame = ttk.Labelframe(parent, text="Data Customer", padding=config.PAD)
-        frame.pack(fill="x", pady=(config.PAD, 0))
+        kotak, frame = buat_kotak(parent, "Data Customer", "kartu", padding=(14, 4, 14, 12))
+        kotak.pack(fill="x")
         customer = record.get("customer", {})
-        for baris, (label, nilai) in enumerate((
-            ("Nama", customer.get("nama", "-")),
-            ("No. HP", customer.get("no_hp", "-")),
-            ("Merek/Tipe Motor", customer.get("merek_tipe_motor", "-")),
-            ("Jenis Motor", record.get("input", {}).get("jenis_motor", "-")),
-            ("Tanggal Konsultasi", record.get("tanggal", "-")),
-        )):
-            ttk.Label(frame, text=label, style="Muted.TLabel").grid(
-                row=baris, column=0, sticky="w", padx=(0, config.PAD))
-            ttk.Label(frame, text=nilai, style="Panel.TLabel").grid(row=baris, column=1, sticky="w")
+        motor = record.get("input", {}).get("jenis_motor", "-")
+        for teks in (
+            f"Nama: {customer.get('nama', '-')}",
+            f"No. HP: {customer.get('no_hp', '-')}",
+            f"Motor: {customer.get('merek_tipe_motor', '-')} · {motor}",
+            f"Tanggal: {record.get('tanggal', '-')}",
+        ):
+            ttk.Label(frame, text=teks, style="kartu.TLabel").pack(anchor="w", pady=1)
 
     def _bagian_ranking(self, parent, record):
-        frame = ttk.Labelframe(parent, text="Ranking Rekomendasi", padding=config.PAD)
-        frame.pack(fill="x", pady=(config.PAD, 0))
-        frame.columnconfigure(0, weight=1)
+        kotak, frame = buat_kotak(parent, "Rekomendasi Oli", "faktor", padding=(14, 4, 14, 12))
+        kotak.pack(fill="x", pady=(14, 0))
         hasil = record.get("hasil", {})
         peringkat = hasil.get("peringkat", [])
         if not peringkat:
-            ttk.Label(frame, style="Danger.TLabel", wraplength=480,
+            ttk.Label(frame, style="faktor.Danger.TLabel", wraplength=self.LEBAR_TEKS,
                       text="Sistem belum dapat memberikan rekomendasi. Periksa buku manual "
-                           "kendaraan atau konsultasikan dengan teknisi.").grid(sticky="w")
-        baris = 0
+                           "kendaraan atau konsultasikan dengan teknisi.").pack(anchor="w")
         for p in peringkat:
-            ttk.Label(frame, text=f"{p['peringkat']}. {p['jenis_oli']}",
-                      style="Bold.TLabel").grid(row=baris, column=0, sticky="w")
-            ttk.Label(frame, text=inferensi.format_persen(p["cf_akhir"]),
-                      style="Sub.TLabel").grid(row=baris, column=1, sticky="e")
-            bar = ttk.Progressbar(frame, style="Cyan.Horizontal.TProgressbar",
-                                  maximum=100, value=p["persentase"])
-            bar.grid(row=baris + 1, column=0, columnspan=2, sticky="ew", pady=(2, 6))
-            baris += 2
+            utama = p["peringkat"] == 1
+            baris = ttk.Frame(frame, style="faktor.TFrame")
+            baris.pack(fill="x", pady=(2 if utama else 8, 3))
+            gaya = "faktor.Cyan.TLabel" if utama else "faktor.TLabel"
+            jaso = jaso_ringkas(p.get("spesifikasi_cocok", []))
+            ttk.Label(baris, text=f"{p['peringkat']}. {p['jenis_oli']}"
+                      + (f" · {jaso}" if jaso else ""), style=gaya).pack(side="left")
+            ttk.Label(baris, text=inferensi.format_persen(p["cf_akhir"]), style=gaya).pack(
+                side="right")
+            ttk.Progressbar(frame, style=("Utama" if utama else "Lain")
+                            + ".Horizontal.TProgressbar",
+                            maximum=100, value=p["persentase"]).pack(fill="x")
         for t in hasil.get("tereliminasi", []):
-            ttk.Label(frame, style="Muted.TLabel", wraplength=480,
-                      text=f"Tidak layak: {t['jenis_oli']} - {t['alasan']}").grid(
-                row=baris, column=0, columnspan=2, sticky="w")
-            baris += 1
+            ttk.Label(frame, style="faktor.Muted.TLabel", wraplength=self.LEBAR_TEKS,
+                      text=f"Tidak layak: {t['jenis_oli']} - {t['alasan']}").pack(
+                anchor="w", pady=(6, 0))
+        ttk.Label(frame, style="faktor.Muted.TLabel", wraplength=self.LEBAR_TEKS,
+                  text="Nilai CF dari basis pengetahuan contoh (belum divalidasi pakar); "
+                       "bukan probabilitas atau jaminan kecocokan produk.").pack(
+            anchor="w", pady=(8, 0))
 
     def _bagian_saran(self, parent, record):
-        frame = ttk.Labelframe(parent, text="Saran", padding=config.PAD)
-        frame.pack(fill="both", expand=True, pady=(config.PAD, 0))
-        saran = record.get("hasil", {}).get("saran", {})
+        kotak, frame = buat_kotak(parent, "Saran", "kartu", padding=(14, 4, 14, 12))
+        kotak.pack(fill="x", pady=(14, 0))
+        hasil = record.get("hasil", {})
+        saran = hasil.get("saran", {})
+        masukan = record.get("input", {})
+        dasar = [masukan.get("jenis_motor", "-")]
+        dasar += [i.get("nilai") for i in masukan.get("intensitas", [])]
+        dasar += [k.get("nilai") for k in masukan.get("kondisi_mesin", [])]
+        baris = [f"Spesifikasi: {saran.get('spesifikasi_jaso') or hasil.get('spesifikasi', '-')}"]
         if saran:
-            baris = [
-                f"Spesifikasi JASO : {saran.get('spesifikasi_jaso', '-')}",
-                f"Kekentalan SAE   : {saran.get('kekentalan_sae') or '-'}",
-                f"Interval ganti   : {saran.get('interval_penggantian') or '-'}",
+            baris += [
+                f"Kekentalan: {saran.get('kekentalan_sae') or '-'}",
+                f"Interval ganti oli: {saran.get('interval_penggantian') or '-'}",
             ]
-            if saran.get("informasi"):
-                baris.append(f"Informasi        : {saran['informasi']}")
-            baris.append("")
-            baris.append("Tips:")
-            baris += [f"- {t}" for t in saran.get("tips", [])]
-            teks = "\n".join(baris)
-        else:
-            teks = ("Spesifikasi yang dibutuhkan: "
-                    f"{record.get('hasil', {}).get('spesifikasi', '-')}\n"
-                    "Belum ada saran karena tidak ada rekomendasi yang layak.")
-        bingkai, text = buat_text(frame, tinggi=7)
-        bingkai.pack(fill="both", expand=True)
-        isi_text(text, teks)
+        baris.append(f"Dasar penalaran: {', '.join(dasar)} (lihat Log Proses)")
+        if saran.get("tips"):
+            baris.append(f"Tips: {saran['tips'][0]}")
+        for teks in baris:
+            ttk.Label(frame, text=teks, style="kartu.TLabel", wraplength=self.LEBAR_TEKS).pack(
+                anchor="w", pady=2)
 
     def _lihat_riwayat(self):
         self.app.tampilkan_riwayat()
@@ -512,14 +623,18 @@ class DetailRiwayatWindow(tk.Toplevel):
         super().__init__(app)
         self.title(f"Detail Konsultasi {record.get('id', '')}")
         self.geometry(config.UKURAN_DETAIL)
-        self.configure(bg=config.BG)
+        self.configure(bg=config.INPUT)
         self.transient(app)
-        isi = ttk.Frame(self, style="Panel.TFrame", padding=config.PAD * 2)
+        buat_header_cyan(self, "DETAIL KONSULTASI").pack(fill="x")
+        isi = ttk.Frame(self, style="panel.TFrame", padding=(20, 16))
         isi.pack(fill="both", expand=True)
+        tombol = ttk.Frame(isi, style="panel.TFrame")
+        tombol.pack(side="bottom", fill="x", pady=(12, 0))
+        ttk.Button(tombol, text="Tutup", style="Primary.TButton", width=10,
+                   command=self.destroy).pack()
         bingkai, text = buat_text(isi, tinggi=20, mono=True)
         bingkai.pack(fill="both", expand=True)
         isi_text(text, format_detail_riwayat(record))
-        ttk.Button(isi, text="Tutup", command=self.destroy).pack(anchor="e", pady=(config.PAD, 0))
 
 
 # ===========================================================================
@@ -527,43 +642,41 @@ class DetailRiwayatWindow(tk.Toplevel):
 # ===========================================================================
 class RiwayatTab(ttk.Frame):
     KOLOM = (
-        ("tanggal", "Tanggal", 140),
-        ("nama", "Nama Customer", 150),
-        ("no_hp", "No. HP", 120),
-        ("merek", "Merek/Tipe", 150),
-        ("jenis", "Jenis Motor", 100),
-        ("rekomendasi", "Rekomendasi", 160),
-        ("keyakinan", "Keyakinan", 90),
+        ("tanggal", "Tanggal", 130, "w", "center"),
+        ("nama", "Nama Customer", 170, "w", "center"),
+        ("no_hp", "No. HP", 110, "w", "center"),
+        ("merek", "Merek / Tipe", 150, "w", "center"),
+        ("jenis", "Jenis Motor", 110, "w", "center"),
+        ("rekomendasi", "Rekomendasi", 200, "w", "center"),
+        ("keyakinan", "Keyakinan", 100, "e", "center"),
     )
 
     def __init__(self, master, app):
-        super().__init__(master, padding=config.PAD)
+        super().__init__(master, style="panel.TFrame", padding=config.PAD)
         self.app = app
         self._data = {}
 
-        bingkai = ttk.Frame(self, style="Panel.TFrame")
-        bingkai.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(bingkai, columns=[k for k, _, _ in self.KOLOM],
-                                 show="headings", selectmode="browse")
-        for kunci, judul, lebar in self.KOLOM:
-            self.tree.heading(kunci, text=judul, anchor="w")
-            self.tree.column(kunci, width=lebar, minwidth=50, anchor="w")
-        scroll = ttk.Scrollbar(bingkai, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        scroll.pack(side="right", fill="y")
-        self.tree.bind("<Double-1>", lambda _e: self.lihat_detail())
+        buat_banner(self, "Riwayat Konsultasi").pack(fill="x")
 
-        bawah = ttk.Frame(self)
-        bawah.pack(fill="x", pady=(config.PAD, 0))
-        self.var_status = tk.StringVar()
-        self.label_status = ttk.Label(bawah, textvariable=self.var_status)
-        self.label_status.pack(side="left")
-        ttk.Button(bawah, text="Hapus Riwayat", style="Danger.TButton",
-                   command=self.hapus).pack(side="right")
+        bawah = ttk.Frame(self, style="panel.TFrame")
+        bawah.pack(side="bottom", fill="x", pady=(config.PAD, 0))
         ttk.Button(bawah, text="Lihat Detail", style="Primary.TButton",
-                   command=self.lihat_detail).pack(side="right", padx=config.PAD)
-        ttk.Button(bawah, text="Muat Ulang", command=self.refresh_data).pack(side="right")
+                   command=self.lihat_detail).pack(side="left")
+        ttk.Button(bawah, text="Hapus Riwayat", style="Danger.TButton",
+                   command=self.hapus).pack(side="left", padx=(config.PAD, 0))
+        self.var_status = tk.StringVar()
+        self.label_status = ttk.Label(bawah, textvariable=self.var_status,
+                                      style="panel.Muted.TLabel")
+        self.label_status.pack(side="right")
+
+        bingkai, self.tree = buat_tabel(self, self.KOLOM)
+        bingkai.pack(fill="both", expand=True, pady=(config.PAD, 0))
+        self.tree.bind("<Double-1>", lambda _e: self.lihat_detail())
+        self.label_kosong = tk.Label(bingkai, bg=config.INPUT, fg=config.MUTED, font=config.FONT)
+
+    def _tampilkan_kosong(self, teks, warna):
+        self.label_kosong.configure(text=teks, fg=warna)
+        self.label_kosong.place(relx=0.5, rely=0.5, anchor="center")
 
     def refresh_data(self):
         """Muat ulang riwayat dari JSON; terbaru di atas."""
@@ -572,8 +685,9 @@ class RiwayatTab(ttk.Frame):
         try:
             riwayat = data_manager.load_riwayat()
         except DataError as e:
-            self.var_status.set("Riwayat tidak dapat dimuat. " + str(e).splitlines()[0])
-            self.label_status.configure(foreground=config.DANGER)
+            self.var_status.set("Riwayat tidak dapat dimuat")
+            self.label_status.configure(style="panel.Danger.TLabel")
+            self._tampilkan_kosong(str(e).splitlines()[0], config.DANGER)
             return False
         urut = sorted(riwayat, key=lambda r: (r.get("tanggal", ""), r.get("id", "")),
                       reverse=True)
@@ -581,15 +695,25 @@ class RiwayatTab(ttk.Frame):
             peringkat = r.get("hasil", {}).get("peringkat", [])
             utama = peringkat[0] if peringkat else None
             customer = r.get("customer", {})
+            if utama:
+                jaso = jaso_ringkas(utama.get("spesifikasi_cocok", []))
+                rekomendasi = f"{utama['jenis_oli']} {jaso}".strip()
+            else:
+                rekomendasi = "Tidak ada rekomendasi"
             self.tree.insert("", "end", iid=r["id"], values=(
                 r.get("tanggal", "-"), customer.get("nama", "-"), customer.get("no_hp", "-"),
                 customer.get("merek_tipe_motor", "-"), r.get("input", {}).get("jenis_motor", "-"),
-                utama["jenis_oli"] if utama else "Tidak ada rekomendasi",
-                inferensi.format_persen(utama["cf_akhir"]) if utama else "-",
+                rekomendasi, inferensi.format_persen(utama["cf_akhir"]) if utama else "-",
             ))
             self._data[r["id"]] = r
-        self.var_status.set(f"{len(urut)} riwayat konsultasi")
-        self.label_status.configure(foreground=config.MUTED)
+        self.var_status.set(f"Total: {len(urut)} konsultasi")
+        self.label_status.configure(style="panel.Muted.TLabel")
+        if urut:
+            self.label_kosong.place_forget()
+        else:
+            self._tampilkan_kosong(
+                "Belum ada riwayat. Baris baru ditambahkan otomatis setiap konsultasi selesai "
+                "(dibaca dari riwayat_konsultasi.json)", config.MUTED)
         return True
 
     def _terpilih(self):
@@ -624,70 +748,75 @@ class RiwayatTab(ttk.Frame):
 # ===========================================================================
 # Tab Info Oli
 # ===========================================================================
+# (tag, isi). Tag "garis" menyisipkan garis pemisah 340 piksel seperti rancangan.
 INFO_OLI = (
-    ("judul", "A. JENIS OLI"),
-    ("sub", "Oli Mineral"),
-    ("isi", "Menggunakan bahan dasar (base oil) dari minyak bumi hasil penyulingan. "
-            "Umumnya harganya lebih terjangkau. Ketahanan terhadap suhu tinggi dan oksidasi "
-            "umumnya lebih rendah dibanding oli sintetis."),
-    ("sub", "Oli Semi-Sintetis"),
-    ("isi", "Menggunakan campuran bahan dasar mineral dan sintetis. Karakteristiknya berada "
-            "di antara oli mineral dan oli sintetis; komposisi campuran berbeda-beda "
-            "antarproduk."),
-    ("sub", "Oli Sintetis"),
-    ("isi", "Menggunakan bahan dasar hasil proses kimia/rekayasa (misalnya PAO, ester, atau "
-            "base oil hasil hydrocracking). Umumnya lebih stabil pada suhu tinggi dan lebih "
-            "tahan oksidasi, dengan harga lebih tinggi."),
-    ("isi", "Jenis bahan dasar tidak menentukan spesifikasi JASO. Spesifikasi tertera pada "
-            "kemasan produk masing-masing."),
-    ("judul", "B. SPESIFIKASI JASO (JASO T903)"),
-    ("sub", "JASO MA / MA1 / MA2"),
-    ("isi", "Untuk motor 4-tak dengan kopling basah yang terendam oli mesin, umumnya motor "
-            "bebek, sport, dan motor bertransmisi manual. Oli MA memiliki karakteristik gesek "
-            "yang sesuai agar kopling tidak selip. MA1 dan MA2 adalah subkategori MA; MA2 "
-            "memiliki tingkat gesek lebih tinggi."),
-    ("sub", "JASO MB"),
-    ("isi", "Untuk motor 4-tak yang koplingnya tidak terendam oli mesin, umumnya skuter "
-            "matik (CVT). Oli MB memiliki karakteristik gesek lebih rendah sehingga tidak "
-            "dianjurkan untuk motor berkopling basah."),
-    ("isi", "Selalu utamakan spesifikasi yang tertulis di buku manual kendaraan."),
-    ("judul", "C. KEKENTALAN SAE"),
-    ("isi", "Kode kekentalan mengikuti standar SAE J300, contoh 10W-30. Angka sebelum huruf "
-            "W (winter) menunjukkan kekentalan pada suhu dingin: makin kecil, makin mudah oli "
-            "mengalir saat mesin dingin. Angka setelahnya menunjukkan kekentalan pada suhu "
-            "kerja mesin: makin besar, makin kental. Pilih kekentalan sesuai buku manual."),
-    ("judul", "D. TIPS PERAWATAN"),
-    ("isi", "- Periksa level oli secara berkala dengan cara yang dijelaskan buku manual "
-            "(misalnya posisi motor tegak dan mesin dalam kondisi yang ditentukan)."),
-    ("isi", "- Periksa kondisi oli: warna sangat gelap, bau terbakar, atau adanya partikel "
-            "dapat menjadi tanda oli perlu diganti atau mesin perlu diperiksa."),
-    ("isi", "- Ganti oli sesuai interval di buku manual kendaraan (berdasarkan jarak tempuh "
-            "atau waktu, mana yang lebih dahulu tercapai)."),
-    ("isi", "- Gunakan oli dengan spesifikasi JASO dan kekentalan SAE yang sesuai; "
-            "spesifikasi yang salah dapat menyebabkan kopling selip atau pelumasan kurang "
-            "optimal."),
-    ("judul", "CATATAN SISTEM PAKAR"),
-    ("isi", "Nilai Certainty Factor (CF) adalah tingkat keyakinan berdasarkan basis "
-            "pengetahuan, bukan probabilitas ilmiah, jaminan kualitas oli, atau jaminan bahwa "
-            "produk tertentu pasti cocok. Nilai CF pakar pada prototype ini masih contoh."),
+    ("isi", "Oli mesin berfungsi melumasi, membantu mendinginkan, membersihkan, dan melindungi "
+            "komponen mesin dari keausan. Pemilihan oli yang tepat bergantung pada jenis motor, "
+            "pola pemakaian, kondisi mesin, dan rekomendasi pabrikan kendaraan."),
+    ("garis", ""),
+    ("h", "JENIS OLI BERDASARKAN BAHAN DASAR:"),
+    ("item", "1. OLI MINERAL"),
+    ("indent", "Berbahan dasar minyak bumi hasil penyulingan; umumnya harga lebih terjangkau, "
+               "ketahanan terhadap suhu tinggi dan oksidasi umumnya lebih rendah dibanding oli "
+               "sintetis."),
+    ("item", "2. OLI SEMI-SINTETIS"),
+    ("indent", "Campuran bahan dasar mineral dan sintetis; karakteristiknya di antara keduanya, "
+               "komposisi berbeda-beda antarproduk."),
+    ("item", "3. OLI SINTETIS"),
+    ("indent", "Bahan dasar hasil proses kimia/rekayasa (mis. PAO, ester, atau hydrocracking); "
+               "umumnya lebih stabil pada suhu tinggi dan lebih tahan oksidasi, harga lebih "
+               "tinggi."),
+    ("indent", "Catatan: jenis bahan dasar tidak menentukan spesifikasi JASO; spesifikasi "
+               "tertera pada kemasan produk."),
+    ("garis", ""),
+    ("h", "SPESIFIKASI JASO (JASO T903):"),
+    ("item", "• JASO MA / MA1 / MA2 : motor 4-tak berkopling basah yang terendam oli mesin "
+             "(umumnya bebek, sport, transmisi manual). MA2 memiliki tingkat gesek lebih tinggi "
+             "daripada MA1."),
+    ("item", "• JASO MB : motor 4-tak yang koplingnya tidak terendam oli mesin (umumnya matic/"
+             "CVT); gesekan lebih rendah sehingga tidak dianjurkan untuk kopling basah."),
+    ("item", "• Utamakan spesifikasi yang tertulis di buku manual kendaraan."),
+    ("garis", ""),
+    ("h", "KEKENTALAN SAE (SAE J300):"),
+    ("item", "• Contoh 10W-30: angka sebelum W (winter) = kekentalan saat dingin; makin kecil, "
+             "makin mudah mengalir ketika mesin dingin."),
+    ("item", "• Angka setelahnya = kekentalan pada suhu kerja mesin; makin besar, makin kental."),
+    ("item", "• Pilih kekentalan sesuai buku manual kendaraan."),
+    ("garis", ""),
+    ("h", "TIPS PERAWATAN:"),
+    ("item", "• Ikuti kekentalan (SAE) dan spesifikasi JASO di buku manual motor."),
+    ("item", "• Ganti oli sesuai interval di buku manual (jarak tempuh atau waktu, mana yang "
+             "lebih dahulu tercapai)."),
+    ("item", "• Periksa level oli secara berkala dengan prosedur buku manual."),
+    ("item", "• Periksa kondisi oli: warna sangat gelap, bau terbakar, atau partikel dapat "
+             "menjadi tanda oli perlu diganti atau mesin perlu diperiksa."),
+    ("garis", ""),
+    ("h", "CATATAN SISTEM PAKAR:"),
+    ("item", "Nilai Certainty Factor (CF) adalah tingkat keyakinan berdasarkan basis pengetahuan, "
+             "bukan probabilitas ilmiah, jaminan kualitas oli, atau jaminan bahwa produk "
+             "tertentu pasti cocok. Nilai CF pakar pada prototype ini masih contoh."),
 )
 
 
 class InfoOliTab(ttk.Frame):
     def __init__(self, master, app):
-        super().__init__(master, padding=config.PAD)
+        super().__init__(master, style="panel.TFrame", padding=config.PAD)
         self.app = app
-        bingkai, self.text = buat_text(self, tinggi=30)
-        bingkai.pack(fill="both", expand=True)
-        self.text.tag_configure("judul", foreground=config.CYAN, font=config.FONT_SUBJUDUL,
-                                spacing1=12, spacing3=4)
-        self.text.tag_configure("sub", foreground=config.TEXT, font=config.FONT_TEBAL,
-                                spacing1=6)
-        self.text.tag_configure("isi", foreground=config.TEXT, lmargin1=12, lmargin2=12,
-                                spacing3=4)
+        buat_banner(self, "Informasi Oli Sepeda Motor").pack(fill="x")
+        bingkai, self.text = buat_text(self, tinggi=30, garis=config.BORDER)
+        bingkai.pack(fill="both", expand=True, pady=(config.PAD, 0))
+        self.text.configure(padx=16, pady=12, font=config.FONT_INFO, spacing3=3)
+        self.text.tag_configure("h", font=(config.FONT_FAMILY, 10, "bold"), spacing1=8)
+        self.text.tag_configure("item", spacing1=3)
+        self.text.tag_configure("indent", lmargin1=14, lmargin2=14, spacing3=4)
         self.text.configure(state="normal")
         for tag, isi in INFO_OLI:
-            self.text.insert("end", isi + "\n", tag)
+            if tag == "garis":
+                self.text.window_create("end", window=tk.Frame(
+                    self.text, width=340, height=1, bg=config.BAR_BORDER), pady=8)
+                self.text.insert("end", "\n")
+            else:
+                self.text.insert("end", isi + "\n", tag)
         self.text.configure(state="disabled")
 
 
@@ -695,59 +824,61 @@ class InfoOliTab(ttk.Frame):
 # Tab Kelola Pengetahuan (admin)
 # ===========================================================================
 class _PanelCrud(ttk.Frame):
-    """Kerangka subtab CRUD: Treeview di kiri, form di kanan."""
+    """Kerangka subtab CRUD: tabel di kiri, form bertumpuk di kanan."""
 
     KOLOM = ()
+    JUDUL_DAFTAR = "Daftar"
     JUDUL_FORM = "Form"
+    CATATAN_DAFTAR = ""
+    CATATAN_FORM = ""
 
     def __init__(self, master, app):
-        super().__init__(master, style="Panel.TFrame", padding=config.PAD)
+        super().__init__(master, style="panel.TFrame", padding=(0, config.PAD, 0, 0))
         self.app = app
         self.id_terpilih = None
 
-        kiri = ttk.Frame(self, style="Panel.TFrame")
-        kiri.pack(side="left", fill="both", expand=True)
-        self.tree = ttk.Treeview(kiri, columns=[k for k, _, _ in self.KOLOM],
-                                 show="headings", selectmode="browse")
-        for kunci, judul, lebar in self.KOLOM:
-            self.tree.heading(kunci, text=judul, anchor="w")
-            self.tree.column(kunci, width=lebar, minwidth=50, anchor="w")
-        scroll = ttk.Scrollbar(kiri, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        scroll.pack(side="right", fill="y")
-        self.tree.bind("<<TreeviewSelect>>", self._on_pilih)
-
-        self.form = ttk.Labelframe(self, text=self.JUDUL_FORM, padding=config.PAD)
-        self.form.pack(side="right", fill="y", padx=(config.PAD, 0))
-        self.form.columnconfigure(1, weight=1)
+        kotak_form, self.form = buat_kotak(self, self.JUDUL_FORM, "kartu", width=300)
+        kotak_form.pack(side="right", fill="y", padx=(config.PAD, 0))
+        kotak_form.pack_propagate(False)
         self._bangun_form()
 
-        tombol = ttk.Frame(self.form, style="Panel.TFrame")
-        tombol.grid(row=99, column=0, columnspan=2, sticky="ew", pady=(config.PAD, 0))
+        tombol = ttk.Frame(self.form, style="kartu.TFrame")
+        tombol.pack(fill="x", pady=(8, 0))
         for kolom, (teks, gaya, perintah) in enumerate((
             ("Tambah", "Primary.TButton", self.tambah),
-            ("Ubah", "TButton", self.ubah),
+            ("Ubah", "Dark.TButton", self.ubah),
             ("Hapus", "Danger.TButton", self.hapus),
-            ("Bersihkan", "TButton", self.bersihkan),
         )):
             tombol.columnconfigure(kolom, weight=1, uniform="tombol")
             ttk.Button(tombol, text=teks, style=gaya, command=perintah, padding=(4, 5)).grid(
-                row=0, column=kolom, sticky="ew", padx=(0 if kolom == 0 else 2, 0))
+                row=0, column=kolom, sticky="ew", padx=(0 if kolom == 0 else 6, 0))
+        ttk.Button(tombol, text="Bersihkan Form", style="Secondary.TButton", padding=(4, 3),
+                   command=self.bersihkan).grid(row=1, column=0, columnspan=3, sticky="ew",
+                                                pady=(6, 0))
+        ttk.Label(self.form, text=self.CATATAN_FORM, style="kartu.Hint.TLabel",
+                  wraplength=270).pack(anchor="w", pady=(8, 0))
 
-    def _baris_entry(self, baris, label, var, lebar=28):
-        ttk.Label(self.form, text=label, style="Panel.TLabel").grid(
-            row=baris, column=0, sticky="w", pady=2, padx=(0, config.PAD))
-        entry = ttk.Entry(self.form, textvariable=var, width=lebar)
-        entry.grid(row=baris, column=1, sticky="ew", pady=2)
+        kotak_daftar, daftar = buat_kotak(self, self.JUDUL_DAFTAR, "faktor")
+        kotak_daftar.pack(side="left", fill="both", expand=True)
+        ttk.Label(daftar, text=self.CATATAN_DAFTAR, style="faktor.Muted.TLabel",
+                  wraplength=640).pack(side="bottom", anchor="w", pady=(6, 0))
+        bingkai, self.tree = buat_tabel(daftar, self.KOLOM)
+        bingkai.pack(fill="both", expand=True)
+        self.tree.bind("<<TreeviewSelect>>", self._on_pilih)
+
+    def _label(self, teks):
+        ttk.Label(self.form, text=teks, style="kartu.TLabel").pack(anchor="w", pady=(4, 1))
+
+    def _baris_entry(self, label, var):
+        self._label(label)
+        entry = ttk.Entry(self.form, textvariable=var)
+        entry.pack(fill="x")
         return entry
 
-    def _baris_combo(self, baris, label, var, nilai, lebar=26):
-        ttk.Label(self.form, text=label, style="Panel.TLabel").grid(
-            row=baris, column=0, sticky="w", pady=2, padx=(0, config.PAD))
-        combo = ttk.Combobox(self.form, textvariable=var, values=nilai, state="readonly",
-                             width=lebar)
-        combo.grid(row=baris, column=1, sticky="ew", pady=2)
+    def _baris_combo(self, label, var, nilai):
+        self._label(label)
+        combo = ttk.Combobox(self.form, textvariable=var, values=nilai, state="readonly")
+        combo.pack(fill="x")
         return combo
 
     def _on_pilih(self, _event=None):
@@ -777,7 +908,7 @@ class _PanelCrud(ttk.Frame):
         if self._id_form() != self.id_terpilih:
             messagebox.showwarning(
                 "Kelola Pengetahuan",
-                "ID tidak dapat diubah. Untuk mengganti ID, hapus data lalu tambahkan baru.",
+                "Kode tidak dapat diubah. Untuk mengganti kode, hapus data lalu tambahkan baru.",
                 parent=self)
             return False
         return True
@@ -813,6 +944,10 @@ class _PanelCrud(ttk.Frame):
             return
         self.app.ubah_basis(lambda b: self.ubah_di(b, data), f"{data['id']} diperbarui.")
 
+    def _bersihkan_pilihan(self):
+        self.id_terpilih = None
+        self.tree.selection_remove(*self.tree.selection())
+
     # Diimplementasikan subkelas:
     def _bangun_form(self): raise NotImplementedError
     def data_tree(self): raise NotImplementedError
@@ -840,24 +975,26 @@ def _aturan_pengguna(basis, id_faktor=None, id_rek=None):
 
 
 class FaktorPanel(_PanelCrud):
-    KOLOM = (("id", "ID", 60), ("nama", "Nama", 140), ("kategori", "Kategori", 150),
-             ("tipe", "Tipe Input", 90), ("jaso", "JASO", 110))
-    JUDUL_FORM = "Form Faktor"
+    KOLOM = (("id", "Kode", 60, "w", "w"), ("nama", "Nama", 140, "w", "w"),
+             ("kategori", "Kategori", 150, "w", "w"), ("tipe", "Tipe Input", 90, "w", "w"),
+             ("jaso", "JASO", 100, "w", "w"))
+    JUDUL_DAFTAR = "Daftar Faktor"
+    JUDUL_FORM = "Tambah / Ubah Faktor"
+    CATATAN_DAFTAR = ("Jenis motor hanya menentukan spesifikasi JASO dan tidak dipakai sebagai "
+                      "evidence CF. Faktor yang masih dipakai aturan tidak dapat dihapus.")
+    CATATAN_FORM = ("Tersimpan ke knowledge_base.json. JASO hanya untuk kategori Jenis Motor, "
+                    "pisahkan dengan koma (contoh: MA, MA2).")
 
     def _bangun_form(self):
         self.var_id, self.var_nama = tk.StringVar(), tk.StringVar()
         self.var_kategori, self.var_tipe, self.var_jaso = tk.StringVar(), tk.StringVar(), tk.StringVar()
-        self._baris_entry(0, "ID", self.var_id)
-        self._baris_entry(1, "Nama", self.var_nama)
+        self._baris_entry("Kode Faktor", self.var_id)
+        self._baris_entry("Nama", self.var_nama)
         self.combo_kategori = self._baris_combo(
-            2, "Kategori", self.var_kategori, [config.LABEL_KATEGORI[k] for k in config.KATEGORI_FAKTOR])
+            "Kategori", self.var_kategori, [config.LABEL_KATEGORI[k] for k in config.KATEGORI_FAKTOR])
         self.combo_kategori.bind("<<ComboboxSelected>>", lambda _e: self._sesuaikan_kategori())
-        self.combo_tipe = self._baris_combo(3, "Tipe Input", self.var_tipe, [])
-        self.entry_jaso = self._baris_entry(4, "JASO (jenis motor)", self.var_jaso)
-        ttk.Label(self.form, style="Muted.TLabel", wraplength=280,
-                  text="JASO hanya untuk kategori Jenis Motor, pisahkan dengan koma, "
-                       "contoh: MA, MA2. Jenis motor tidak dipakai sebagai evidence CF.").grid(
-            row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.combo_tipe = self._baris_combo("Tipe Input", self.var_tipe, [])
+        self.entry_jaso = self._baris_entry("Spesifikasi JASO (jenis motor)", self.var_jaso)
 
     def _kategori_form(self):
         for kunci, label in config.LABEL_KATEGORI.items():
@@ -902,7 +1039,7 @@ class FaktorPanel(_PanelCrud):
         id_faktor, nama = self._id_form(), self.var_nama.get().strip()
         kategori = self._kategori_form()
         if not id_faktor or not nama:
-            raise ValueError("ID dan Nama faktor wajib diisi.")
+            raise ValueError("Kode dan Nama faktor wajib diisi.")
         if kategori is None:
             raise ValueError("Pilih kategori faktor.")
         jaso = validasi.parse_daftar_jaso(self.var_jaso.get())
@@ -920,7 +1057,7 @@ class FaktorPanel(_PanelCrud):
 
     def tambah_ke(self, basis, data):
         if any(f["id"] == data["id"] for f in basis["faktor"]):
-            raise ValueError(f"ID {data['id']} sudah digunakan.")
+            raise ValueError(f"Kode {data['id']} sudah digunakan.")
         basis["faktor"].append({k: data[k] for k in ("id", "nama", "kategori", "tipe_input")})
         self._set_spesifikasi(basis, data)
 
@@ -941,30 +1078,31 @@ class FaktorPanel(_PanelCrud):
     def bersihkan(self):
         for var in (self.var_id, self.var_nama, self.var_kategori, self.var_tipe, self.var_jaso):
             var.set("")
-        self.id_terpilih = None
-        self.tree.selection_remove(*self.tree.selection())
+        self.entry_jaso.state(["!disabled"])
+        self._bersihkan_pilihan()
 
 
 class RekomendasiPanel(_PanelCrud):
-    KOLOM = (("id", "ID", 60), ("jenis", "Jenis Oli", 140), ("jaso", "JASO", 110),
-             ("sae", "SAE", 150), ("interval", "Interval", 150))
-    JUDUL_FORM = "Form Rekomendasi"
+    KOLOM = (("id", "Kode", 55, "w", "w"), ("jenis", "Jenis Oli", 130, "w", "w"),
+             ("jaso", "JASO", 100, "w", "w"), ("sae", "SAE", 150, "w", "w"),
+             ("interval", "Interval", 150, "w", "w"))
+    JUDUL_DAFTAR = "Daftar Rekomendasi"
+    JUDUL_FORM = "Tambah / Ubah Rekomendasi"
+    CATATAN_DAFTAR = ("spesifikasi_jaso, SAE, dan interval masih nilai contoh, belum diverifikasi "
+                      "pakar. JASO ditentukan oleh produk, bukan jenis bahan dasar oli.")
+    CATATAN_FORM = "JASO dipisah koma (MA, MA1, MA2, MB). SAE/interval dari manual atau pakar."
 
     def _bangun_form(self):
         self.var_id, self.var_jenis, self.var_jaso = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self.var_sae, self.var_interval = tk.StringVar(), tk.StringVar()
         self.var_info, self.var_ket = tk.StringVar(), tk.StringVar()
-        self._baris_entry(0, "ID", self.var_id)
-        self._baris_entry(1, "Jenis Oli", self.var_jenis)
-        self._baris_entry(2, "Spesifikasi JASO", self.var_jaso)
-        self._baris_entry(3, "Kekentalan SAE", self.var_sae)
-        self._baris_entry(4, "Interval Ganti", self.var_interval)
-        self._baris_entry(5, "Informasi", self.var_info)
-        self._baris_entry(6, "Keterangan", self.var_ket)
-        ttk.Label(self.form, style="Muted.TLabel", wraplength=280,
-                  text="JASO dipisah koma (MA, MA1, MA2, MB). Isi SAE dan interval hanya "
-                       "dari buku manual atau pakar.").grid(
-            row=7, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self._baris_entry("Kode Rekomendasi", self.var_id)
+        self._baris_entry("Jenis Oli", self.var_jenis)
+        self._baris_entry("Spesifikasi JASO", self.var_jaso)
+        self._baris_entry("Kekentalan SAE", self.var_sae)
+        self._baris_entry("Interval Penggantian", self.var_interval)
+        self._baris_entry("Informasi", self.var_info)
+        self._baris_entry("Keterangan", self.var_ket)
 
     def data_tree(self):
         return [(r["id"], r["jenis_oli"], ", ".join(r["spesifikasi_jaso"]),
@@ -984,7 +1122,7 @@ class RekomendasiPanel(_PanelCrud):
     def baca_form(self):
         id_rek, jenis = self._id_form(), self.var_jenis.get().strip()
         if not id_rek or not jenis:
-            raise ValueError("ID dan Jenis Oli wajib diisi.")
+            raise ValueError("Kode dan Jenis Oli wajib diisi.")
         return {
             "id": id_rek, "jenis_oli": jenis,
             "spesifikasi_jaso": validasi.parse_daftar_jaso(self.var_jaso.get()),
@@ -996,7 +1134,7 @@ class RekomendasiPanel(_PanelCrud):
 
     def tambah_ke(self, basis, data):
         if any(r["id"] == data["id"] for r in basis["rekomendasi"]):
-            raise ValueError(f"ID {data['id']} sudah digunakan.")
+            raise ValueError(f"Kode {data['id']} sudah digunakan.")
         basis["rekomendasi"].append(data)
 
     def ubah_di(self, basis, data):
@@ -1013,32 +1151,30 @@ class RekomendasiPanel(_PanelCrud):
         for var in (self.var_id, self.var_jenis, self.var_jaso, self.var_sae,
                     self.var_interval, self.var_info, self.var_ket):
             var.set("")
-        self.id_terpilih = None
-        self.tree.selection_remove(*self.tree.selection())
+        self._bersihkan_pilihan()
 
 
 class AturanPanel(_PanelCrud):
-    KOLOM = (("id", "ID Aturan", 80), ("if", "IF", 220), ("then", "THEN", 130),
-             ("cf", "CF Pakar", 75))
-    JUDUL_FORM = "Form Aturan CF"
+    KOLOM = (("id", "Kode", 60, "w", "w"), ("if", "IF Faktor", 230, "w", "w"),
+             ("then", "THEN Rekomendasi", 170, "w", "w"), ("cf", "CF Pakar", 80, "w", "w"))
+    JUDUL_DAFTAR = "Aturan IF–THEN"
+    JUDUL_FORM = "Tambah / Ubah Aturan"
+    CATATAN_DAFTAR = ("Nilai CF pakar masih contoh dan belum divalidasi pakar (mekanik). "
+                      "Jenis motor tidak dipakai sebagai kondisi IF karena hanya menentukan JASO.")
+    CATATAN_FORM = ("CF di luar 0–1 atau kode ganda ditolak. "
+                    "AND: CF(E) = minimum; OR: CF(E) = maksimum.")
 
     def _bangun_form(self):
         self.var_id, self.var_operator = tk.StringVar(), tk.StringVar(value="AND")
         self.var_then, self.var_cf, self.var_ket = tk.StringVar(), tk.StringVar(), tk.StringVar()
-        self._baris_entry(0, "ID Aturan", self.var_id)
-        ttk.Label(self.form, text="IF (kondisi)", style="Panel.TLabel").grid(
-            row=1, column=0, sticky="nw", pady=2)
-        self.list_kondisi = buat_listbox(self.form, tinggi=7)
-        self.list_kondisi.grid(row=1, column=1, sticky="ew", pady=2)
-        self._baris_combo(2, "Operator", self.var_operator, config.OPERATOR_ATURAN)
-        self.combo_then = self._baris_combo(3, "THEN", self.var_then, [])
-        self._baris_entry(4, "CF Pakar (0-1)", self.var_cf)
-        self._baris_entry(5, "Keterangan", self.var_ket)
-        ttk.Label(self.form, style="Muted.TLabel", wraplength=280,
-                  text="Pilih satu atau beberapa kondisi (klik untuk memilih). AND = semua "
-                       "kondisi harus terpenuhi, CF(E) = minimum; OR = salah satu, CF(E) = "
-                       "maksimum. Jenis motor tidak tersedia karena hanya menentukan JASO.").grid(
-            row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self._baris_entry("Kode Aturan", self.var_id)
+        self._label("Faktor (IF) — klik untuk memilih satu/lebih")
+        self.list_kondisi = buat_listbox(self.form, tinggi=4)
+        self.list_kondisi.pack(fill="x")
+        self._baris_combo("Operator", self.var_operator, config.OPERATOR_ATURAN)
+        self.combo_then = self._baris_combo("Rekomendasi (THEN)", self.var_then, [])
+        self._baris_entry("CF Pakar (0–1)", self.var_cf)
+        self._baris_entry("Keterangan", self.var_ket)
         self._id_kondisi = []
 
     def segarkan_pilihan(self):
@@ -1048,19 +1184,23 @@ class AturanPanel(_PanelCrud):
         faktor = {f["id"]: f for f in basis["faktor"]}
         self.list_kondisi.delete(0, "end")
         for fid in self._id_kondisi:
-            f = faktor[fid]
-            self.list_kondisi.insert(
-                "end", f"{fid} - {f['nama']} ({config.LABEL_KATEGORI[f['kategori']]})")
+            self.list_kondisi.insert("end", f"{fid} {faktor[fid]['nama']}")
         self.combo_then.configure(
-            values=[f"{r['id']} - {r['jenis_oli']}" for r in basis["rekomendasi"]])
+            values=[f"{r['id']} {r['jenis_oli']}" for r in basis["rekomendasi"]])
         if self.id_terpilih:
             self.isi_form(self.id_terpilih)
 
     def data_tree(self):
         basis = self.app.basis
+        faktor = {f["id"]: f["nama"] for f in basis["faktor"]}
         nama_rek = {r["id"]: r["jenis_oli"] for r in basis["rekomendasi"]}
-        return [(a["id"], inferensi.teks_kondisi(basis, a), nama_rek.get(a["then"], a["then"]),
-                 inferensi.format_angka(a["cf_pakar"])) for a in basis["aturan"]]
+        hasil = []
+        for a in basis["aturan"]:
+            kondisi = [f"{fid} {faktor.get(fid, '?')}" for fid in a["kondisi"]]
+            hasil.append((a["id"], f" {a['operator']} ".join(kondisi),
+                          f"{a['then']} {nama_rek.get(a['then'], '?')}",
+                          inferensi.format_angka(a["cf_pakar"])))
+        return hasil
 
     def isi_form(self, id_data):
         basis = self.app.basis
@@ -1072,31 +1212,31 @@ class AturanPanel(_PanelCrud):
                 self.list_kondisi.selection_set(self._id_kondisi.index(fid))
         self.var_operator.set(a["operator"])
         nama_rek = {r["id"]: r["jenis_oli"] for r in basis["rekomendasi"]}
-        self.var_then.set(f"{a['then']} - {nama_rek.get(a['then'], '')}")
+        self.var_then.set(f"{a['then']} {nama_rek.get(a['then'], '')}")
         self.var_cf.set(inferensi.format_angka(a["cf_pakar"]))
         self.var_ket.set(a.get("keterangan", ""))
 
     def baca_form(self):
         id_aturan = self._id_form()
         if not id_aturan:
-            raise ValueError("ID aturan wajib diisi.")
+            raise ValueError("Kode aturan wajib diisi.")
         kondisi = [self._id_kondisi[i] for i in self.list_kondisi.curselection()]
         if not kondisi:
-            raise ValueError("Pilih minimal satu kondisi IF.")
+            raise ValueError("Pilih minimal satu faktor IF.")
         if not self.var_then.get():
             raise ValueError("Pilih rekomendasi THEN.")
         return {
             "id": id_aturan,
             "kondisi": kondisi,
             "operator": self.var_operator.get() or "AND",
-            "then": self.var_then.get().split(" - ", 1)[0],
+            "then": self.var_then.get().split(" ", 1)[0],
             "cf_pakar": validasi.parse_cf_pakar(self.var_cf.get()),
             "keterangan": self.var_ket.get().strip(),
         }
 
     def tambah_ke(self, basis, data):
         if any(a["id"] == data["id"] for a in basis["aturan"]):
-            raise ValueError(f"ID aturan {data['id']} sudah digunakan.")
+            raise ValueError(f"Kode aturan {data['id']} sudah digunakan.")
         basis["aturan"].append(data)
 
     def ubah_di(self, basis, data):
@@ -1110,36 +1250,34 @@ class AturanPanel(_PanelCrud):
             var.set("")
         self.var_operator.set("AND")
         self.list_kondisi.selection_clear(0, "end")
-        self.id_terpilih = None
-        self.tree.selection_remove(*self.tree.selection())
+        self._bersihkan_pilihan()
 
 
 class KelolaPengetahuanTab(ttk.Frame):
     """Halaman admin; isi hanya ditampilkan setelah password benar."""
 
     def __init__(self, master, app):
-        super().__init__(master, padding=config.PAD)
+        super().__init__(master, style="panel.TFrame", padding=config.PAD)
         self.app = app
 
-        self.frame_kunci = ttk.Frame(self, style="Panel.TFrame", padding=30)
-        ttk.Label(self.frame_kunci, text="Kelola Pengetahuan (khusus admin)",
-                  style="Judul.TLabel").pack(anchor="w")
-        ttk.Label(self.frame_kunci, style="Panel.TLabel", wraplength=700,
-                  text="Halaman ini terkunci. Masukkan password admin untuk mengelola faktor, "
-                       "rekomendasi, dan aturan CF.").pack(anchor="w", pady=(6, 12))
-        ttk.Button(self.frame_kunci, text="Buka Akses Admin", style="Primary.TButton",
-                   command=self.app.minta_akses_admin).pack(anchor="w")
+        self.banner = buat_banner(self, "Kelola Basis Pengetahuan", "")
+        self.banner.pack(fill="x")
 
-        self.frame_isi = ttk.Frame(self)
-        atas = ttk.Frame(self.frame_isi, style="Panel.TFrame", padding=(10, 6))
-        atas.pack(fill="x")
-        self.var_info = tk.StringVar()
-        ttk.Label(atas, textvariable=self.var_info, style="Panel.TLabel").pack(side="left")
-        ttk.Button(atas, text="Kunci Halaman", command=self.app.kunci_admin).pack(side="right")
-        ttk.Button(atas, text="Ganti Password", command=self.app.ganti_password_admin).pack(
-            side="right", padx=config.PAD)
-        self.notebook = ttk.Notebook(self.frame_isi, style="Inner.TNotebook")
-        self.notebook.pack(fill="both", expand=True, pady=(config.PAD, 0))
+        # Tampilan terkunci
+        self.frame_kunci = ttk.Frame(self, style="panel.TFrame")
+        kotak = ttk.Frame(self.frame_kunci, style="panel.TFrame")
+        kotak.place(relx=0.5, rely=0.4, anchor="center")
+        ttk.Label(kotak, text="Halaman ini terkunci", style="panel.Bold.TLabel").pack()
+        ttk.Label(kotak, style="panel.Muted.TLabel",
+                  text="Masukkan password admin untuk mengelola faktor, rekomendasi, dan "
+                       "aturan CF.").pack(pady=(4, 12))
+        ttk.Button(kotak, text="Buka Akses Admin", style="Primary.TButton",
+                   command=self.app.minta_akses_admin).pack()
+
+        # Tampilan admin
+        self.frame_isi = ttk.Frame(self, style="panel.TFrame")
+        self.notebook = ttk.Notebook(self.frame_isi, style="Sub.TNotebook")
+        self.notebook.pack(fill="both", expand=True)
         self.panel = [
             (FaktorPanel(self.notebook, app), "Faktor"),
             (RekomendasiPanel(self.notebook, app), "Rekomendasi"),
@@ -1147,20 +1285,30 @@ class KelolaPengetahuanTab(ttk.Frame):
         ]
         for panel, judul in self.panel:
             self.notebook.add(panel, text=judul)
+        self.notebook.select(2)
+        tombol = ttk.Frame(self.frame_isi, style="panel.TFrame")
+        tombol.place(in_=self.notebook, relx=1.0, y=0, anchor="ne")
+        ttk.Button(tombol, text="Ganti Password", style="Kecil.Secondary.TButton",
+                   command=self.app.ganti_password_admin).pack(side="left", padx=(0, 6))
+        ttk.Button(tombol, text="Kunci Halaman", style="Kecil.Secondary.TButton",
+                   command=self.app.kunci_admin).pack(side="left")
+        tombol.lift()
         self.perbarui_akses()
 
     def perbarui_akses(self):
         if self.app.admin_aktif:
             self.frame_kunci.pack_forget()
-            self.frame_isi.pack(fill="both", expand=True)
+            self.frame_isi.pack(fill="both", expand=True, pady=(config.PAD, 0))
             self.refresh_semua()
         else:
             self.frame_isi.pack_forget()
             self.frame_kunci.pack(fill="both", expand=True)
+            self.banner.sub.configure(text="Mode admin/pakar · dibuka setelah password admin benar")
 
     def refresh_semua(self):
-        self.var_info.set(f"Versi basis pengetahuan: {self.app.basis['versi']}   |   "
-                          "Setiap perubahan menaikkan versi; riwayat lama tidak berubah.")
+        self.banner.sub.configure(
+            text=f"Mode admin/pakar · versi basis pengetahuan {self.app.basis['versi']} · "
+                 "setiap perubahan menaikkan versi, riwayat lama tidak berubah")
         for panel, _ in self.panel:
             panel.refresh()
 
@@ -1180,7 +1328,7 @@ class App(tk.Tk):
         self._pasang_ikon()
 
         self.notebook = ttk.Notebook(self)
-        self.notebook.pack(fill="both", expand=True, padx=config.PAD, pady=config.PAD)
+        self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
         self.konsultasi_tab = KonsultasiTab(self.notebook, self)
         self.riwayat_tab = RiwayatTab(self.notebook, self)
         self.info_tab = InfoOliTab(self.notebook, self)

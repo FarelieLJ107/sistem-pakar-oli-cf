@@ -47,22 +47,49 @@ DANGER = "#F87171"
 DARK_TEXT = "#04131A"
 BORDER = "#2A3A4C"
 CYAN_HOVER = "#67E8F9"
+CYAN_BORDER = "#0891B2"
 DANGER_HOVER = "#FCA5A5"
-SELEKSI = "#164E63"
+SELEKSI = "#0E3440"
+
+# Warna tambahan dari rancangan UI (Rancangan_UI_Sistem_Pakar_Oli_Motor.html)
+TAB_BG = "#1A2430"          # tab tidak aktif, tombol sekunder
+INPUT_BORDER = "#3B4A5C"    # garis input, tabel
+SEPARATOR = "#1F3442"       # garis pemisah bagian A/B/C
+BANNER = "#0E2A33"          # banner judul & LabelFrame Hasil Konsultasi
+BANNER_BORDER = "#0E7490"   # garis banner & LabelFrame
+PANEL_FAKTOR = "#0F1A22"    # LabelFrame Faktor Kondisi Motor / daftar admin
+PANEL_KARTU = "#121C26"     # LabelFrame Data Customer / form admin / heading tabel
+TEXT_TERANG = "#F9FAFB"     # judul banner
+HINT = "#A5B4C3"            # teks petunjuk
+BAR_LAIN = "#5B7083"        # progress bar kandidat selain peringkat 1
+BAR_BORDER = "#4B5563"      # garis progress bar & garis pemisah Info Oli
+NONAKTIF = "#3B4A5C"        # teks widget nonaktif
+
+# Permukaan (latar) yang memiliki set gaya ttk sendiri: nama -> warna.
+PERMUKAAN = {
+    "panel": PANEL,
+    "faktor": PANEL_FAKTOR,
+    "kartu": PANEL_KARTU,
+    "banner": BANNER,
+    "dasar": INPUT,
+}
 
 # ---------------------------------------------------------------------------
-# Font dan padding
+# Font dan padding (ukuran rancangan 12px setara 9pt)
 # ---------------------------------------------------------------------------
 FONT_FAMILY = "Segoe UI"
 FONT_MONO_FAMILY = "Consolas"
-FONT = (FONT_FAMILY, 10)
-FONT_KECIL = (FONT_FAMILY, 9)
-FONT_TEBAL = (FONT_FAMILY, 10, "bold")
-FONT_JUDUL = (FONT_FAMILY, 16, "bold")
-FONT_SUBJUDUL = (FONT_FAMILY, 12, "bold")
+FONT = (FONT_FAMILY, 9)
+FONT_KECIL = (FONT_FAMILY, 8)
+FONT_TEBAL = (FONT_FAMILY, 9, "bold")
+FONT_LEGEND = (FONT_FAMILY, 10, "bold")
+FONT_JUDUL = (FONT_FAMILY, 14, "bold")
+FONT_SUBJUDUL = (FONT_FAMILY, 10, "bold")
+FONT_RANK_UTAMA = (FONT_FAMILY, 10, "bold")
+FONT_INFO = (FONT_FAMILY, 10)
 FONT_MONO = (FONT_MONO_FAMILY, 9)
 
-PAD = 8
+PAD = 10
 PAD_KECIL = 4
 
 # ---------------------------------------------------------------------------

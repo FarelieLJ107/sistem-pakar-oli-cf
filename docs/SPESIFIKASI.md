@@ -110,13 +110,15 @@ Input: Sport (spesifikasi), Jarak jauh (0,6), Cepat panas (0,4).
 Catatan: angka 92,10% / 76,90% pada draf BAB 5 lama berasal dari aturan Sport→oli yang sekarang dilarang; laporan perlu disesuaikan.
 
 ## 5. Antarmuka (`app_tkinter.py`, jendela 1100×760, ttk.Notebook, tema clam)
-1. **Konsultasi** — banner; LabelFrame "Faktor Kondisi Motor" (A. jenis motor Radiobutton, CF 1,0; B. intensitas Radiobutton + 1 Combobox; C. kondisi mesin Checkbutton, Combobox muncul hanya saat dicentang, Normal eksklusif); LabelFrame "Data Customer" (Nama, No. HP, Merek/Tipe; tanggal otomatis dari jam komputer); tombol "Jalankan Konsultasi" dan "Reset Form"; LabelFrame "Hasil Konsultasi" (Log Proses + Kesimpulan, read-only).
-2. **Jendela Hasil** (Toplevel 560×680) — data customer, ranking kandidat layak + persentase + ttk.Progressbar, kandidat tidak layak beserta alasan, saran (JASO, SAE, interval, tips), tombol "Lihat Riwayat" dan "Tutup".
-3. **Riwayat Konsultasi** — Treeview (Tanggal, Nama Customer, No. HP, Merek/Tipe, Jenis Motor, Rekomendasi, Keyakinan), terbaru di atas, "Lihat Detail" (snapshot lengkap + log), "Hapus Riwayat" (konfirmasi, hanya record terpilih).
-4. **Info Oli** — jenis oli, JASO MA/MA1/MA2/MB, SAE J300, tips perawatan, catatan CF.
-5. **Kelola Pengetahuan** — terkunci; password diminta saat tab dibuka (pertama kali: buat password). Subtab Faktor | Rekomendasi | Aturan CF dengan Tambah/Ubah/Hapus/Bersihkan, tombol Ganti Password dan Kunci Halaman. Setiap operasi memeriksa `App.pastikan_admin()`, menerapkan perubahan pada salinan basis, memvalidasi seluruh basis, lalu menyimpan dan menaikkan versi.
+Tata letak mengikuti dokumen rancangan UI (Rancangan_UI_Sistem_Pakar_Oli_Motor.html): setiap tab diawali banner judul, isi dikelompokkan dalam kotak berbingkai cyan dengan judul cyan (helper `buat_kotak`), tab aktif berwarna cyan. Angka pada mockup rancangan hanya ilustrasi; nilai yang tampil berasal dari mesin inferensi.
 
-Warna: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7EB, MUTED #9CA3AF, DANGER #F87171, DARK_TEXT #04131A, garis #2A3A4C (semua di `config.py`).
+1. **Konsultasi** — banner; kotak "Faktor Kondisi Motor" (A. jenis motor Radiobutton, CF 1,0; B. intensitas Radiobutton + 1 Combobox keyakinan; C. kondisi mesin Checkbutton dua kolom, Combobox muncul hanya saat dicentang). Normal eksklusif: bila Normal dicentang, kondisi lain dinonaktifkan; bila kondisi lain dicentang, Normal dinonaktifkan dan diberi teks "(nonaktif)". Pilihan Combobox ditampilkan sebagai "Cukup Yakin (0,6)". Kotak "Data Customer" (label di atas isian: Nama, No. HP, Merek/Tipe; tanggal otomatis dari jam komputer); tombol "Jalankan Konsultasi" dan "Reset Form"; kotak "Hasil Konsultasi" (Log Proses + Kesimpulan, read-only).
+2. **Jendela Hasil** (Toplevel 560×680) — header cyan "HASIL KONSULTASI"; kotak Data Customer; kotak Rekomendasi Oli (peringkat 1 cyan tebal dengan Progressbar cyan, peringkat lain abu-abu, kandidat tidak layak beserta alasan, catatan bahwa CF bukan probabilitas); kotak Saran (JASO, SAE, interval, dasar penalaran, tips); tombol "Lihat Riwayat" dan "Tutup".
+3. **Riwayat Konsultasi** — Treeview (Tanggal, Nama Customer, No. HP, Merek/Tipe, Jenis Motor, Rekomendasi + JASO, Keyakinan rata kanan), terbaru di atas, teks kosong bila belum ada data, "Lihat Detail" (snapshot lengkap + log), "Hapus Riwayat" (konfirmasi, hanya record terpilih), "Total: N konsultasi".
+4. **Info Oli** — jenis oli, JASO MA/MA1/MA2/MB, SAE J300, tips perawatan, catatan CF.
+5. **Kelola Pengetahuan** — terkunci (tampilan tengah dengan tombol "Buka Akses Admin"); password diminta saat tab dibuka (pertama kali: buat password). Subtab Faktor | Rekomendasi | Aturan CF: daftar di kiri, form "Tambah / Ubah" di kanan dengan Tambah/Ubah/Hapus/Bersihkan Form; tombol Ganti Password dan Kunci Halaman di kanan atas. Setiap operasi memeriksa `App.pastikan_admin()`, menerapkan perubahan pada salinan basis, memvalidasi seluruh basis, lalu menyimpan dan menaikkan versi.
+
+Warna utama: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7EB, MUTED #9CA3AF, DANGER #F87171, DARK_TEXT #04131A, garis #2A3A4C; warna tambahan rancangan (banner #0E2A33, bingkai #0E7490, tab #1A2430, seleksi #0E3440, dll.) — semua di `config.py`.
 
 ## 6. Validasi (`validasi.py`)
 | ID | Validasi | Aturan |
@@ -127,7 +129,7 @@ Warna: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7EB, MUT
 | V04 | Jenis motor | wajib dipilih |
 | V05 | Intensitas + keyakinan | wajib dipilih |
 | V06 | Kondisi mesin | minimal satu; setiap kondisi wajib punya keyakinan |
-| V07 | Normal eksklusif | Normal tidak boleh bersama kondisi lain (UI otomatis melepas, validasi tetap memeriksa) |
+| V07 | Normal eksklusif | Normal tidak boleh bersama kondisi lain (UI menonaktifkan pilihan yang bertentangan, validasi tetap memeriksa) |
 | V08 | CF pakar | angka 0–1 (koma atau titik) |
 | V09 | Relasi aturan | IF hanya faktor intensitas/kondisi yang ada; THEN rekomendasi yang ada; ID unik; tidak ada aturan ganda; AND yang mustahil terpenuhi ditolak (dua intensitas, atau Normal + kondisi lain) |
 | V10 | Faktor/rekomendasi | ID unik; jenis motor wajib punya JASO; kode JASO ∈ {MA, MA1, MA2, MB}; faktor/rekomendasi yang masih dipakai aturan tidak boleh dihapus |
