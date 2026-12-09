@@ -161,7 +161,12 @@ class TestBasisPengetahuan(unittest.TestCase):
     def test_parse_cf_pakar(self):
         self.assertEqual(validasi.parse_cf_pakar("0,8"), 0.8)
         self.assertEqual(validasi.parse_cf_pakar(" 1 "), 1.0)
-        for teks in ("", "abc", "1.2", "-0.1"):
+        # Skala keyakinan yang sama dengan CF user.
+        self.assertEqual(validasi.parse_cf_pakar("Yakin"), 0.8)
+        self.assertEqual(validasi.parse_cf_pakar("sangat yakin"), 1.0)
+        self.assertEqual(validasi.parse_cf_pakar("Cukup Yakin (0,6)"), 0.6)
+        self.assertEqual(validasi.parse_cf_pakar("Tidak Yakin (0.2)"), 0.2)
+        for teks in ("", "abc", "1.2", "-0.1", "Yakin (0,6)", "Ragu"):
             with self.assertRaises(ValueError):
                 validasi.parse_cf_pakar(teks)
 

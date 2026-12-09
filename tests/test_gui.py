@@ -183,6 +183,16 @@ class TestGui(unittest.TestCase):
         self.assertEqual(aturan["status_validasi"], config.STATUS_TERVALIDASI)
         self.assertIn("IF Balap THEN Oli Semi-sintetis CF_pakar = 0,5",
                       panel.tree.item("A13", "values")[1])
+        # CF pakar memakai skala keyakinan yang sama dengan CF user.
+        panel.var_cf.set(self.pilihan("Yakin"))
+        panel.ubah()
+        aturan = next(a for a in self.app.basis["aturan"] if a["id"] == "A13")
+        self.assertEqual(aturan["cf_pakar"], 0.8)
+        panel.tree.selection_set("A01")
+        panel._on_pilih()
+        self.assertEqual(panel.var_cf.get(), "Kurang Yakin (0,4)")
+        panel.tree.selection_set("A13")
+        panel._on_pilih()
         self.jawab_yesno[:] = [True]
         panel.hapus()
         self.assertFalse(any(a["id"] == "A13" for a in self.app.basis["aturan"]))

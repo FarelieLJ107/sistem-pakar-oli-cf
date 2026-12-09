@@ -1218,9 +1218,12 @@ class AturanPanel(_PanelCrud):
         self.list_kondisi = buat_listbox(self.form, tinggi=4)
         self.list_kondisi.pack(fill="x")
         self.combo_then = self._baris_combo("Rekomendasi (THEN)", self.var_then, [])
+        # CF pakar memakai skala keyakinan yang sama dengan CF user; angka 0–1 tetap
+        # dapat diketik untuk nilai di luar skala.
+        self._baris_combo("CF Pakar (skala keyakinan)", self.var_cf,
+                          PILIHAN_KEYAKINAN).configure(state="normal")
         self._baris_ganda(("Operator", self.var_operator, config.OPERATOR_ATURAN),
-                          ("CF Pakar (0–1)", self.var_cf, None))
-        self._baris_combo("Status validasi", self.var_status, config.STATUS_VALIDASI)
+                          ("Status validasi", self.var_status, config.STATUS_VALIDASI))
         self._baris_entry("Keterangan / sumber", self.var_ket)
         self._id_kondisi = []
 
@@ -1261,7 +1264,9 @@ class AturanPanel(_PanelCrud):
         self.var_operator.set(a["operator"])
         nama_rek = {r["id"]: r["jenis_oli"] for r in basis["rekomendasi"]}
         self.var_then.set(f"{a['then']} {nama_rek.get(a['then'], '')}")
-        self.var_cf.set(inferensi.format_angka(a["cf_pakar"]))
+        label = validasi.label_keyakinan(a["cf_pakar"])
+        self.var_cf.set(teks_keyakinan(label, a["cf_pakar"]) if label
+                        else inferensi.format_angka(a["cf_pakar"]))
         self.var_ket.set(a.get("keterangan", ""))
         self.var_status.set(validasi.status_validasi(a))
 

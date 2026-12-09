@@ -73,6 +73,8 @@ Aturan lama yang memakai jenis motor sebagai evidence (Sport→Semi-sintetis/Sin
 | Yakin | 0,8 |
 | Sangat Yakin | 1,0 |
 
+CF pakar memakai skala yang sama: jawaban mekanik ("Yakin", "Sangat Yakin", …) dikonversi ke nilai di atas. Form Aturan CF menyediakan pilihan skala ini (mis. "Yakin (0,8)") dan tetap menerima angka 0–1 untuk nilai di luar skala.
+
 Combobox keyakinan tidak punya nilai bawaan; pengguna wajib memilih. Kondisi Normal juga memiliki Combobox keyakinan karena memiliki aturan sendiri.
 
 ### Struktur JSON
@@ -137,7 +139,7 @@ Warna utama: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7E
 | V05 | Intensitas + keyakinan | wajib dipilih |
 | V06 | Kondisi mesin | minimal satu; setiap kondisi wajib punya keyakinan |
 | V07 | Normal eksklusif | Normal tidak boleh bersama kondisi lain (UI otomatis melepas pilihan yang bertentangan, validasi tetap memeriksa) |
-| V08 | CF pakar | angka 0–1 (koma atau titik); `status_validasi` hanya "belum divalidasi" atau "tervalidasi" |
+| V08 | CF pakar | label skala keyakinan (mis. "Yakin" atau "Yakin (0,8)") atau angka 0–1 (koma atau titik); label dan angka yang tidak cocok ditolak; `status_validasi` hanya "belum divalidasi" atau "tervalidasi" |
 | V09 | Relasi aturan | IF hanya faktor intensitas/kondisi yang ada; THEN rekomendasi yang ada; ID unik; tidak ada aturan ganda; AND yang mustahil terpenuhi ditolak (dua intensitas, atau Normal + kondisi lain) |
 | V10 | Faktor/rekomendasi | ID unik; jenis motor wajib punya JASO; kode JASO ∈ {MA, MA1, MA2, MB}; faktor/rekomendasi yang masih dipakai aturan tidak boleh dihapus |
 
