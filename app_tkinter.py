@@ -298,7 +298,7 @@ def format_detail_riwayat(record):
         f"  Jenis motor      : {masukan.get('jenis_motor', '-')} "
         f"(CF {inferensi.format_angka(masukan.get('cf_jenis_motor', 1.0))})",
     ]
-    for item in masukan.get("intensitas", []):
+    for item in data_manager.daftar_intensitas(masukan):
         baris.append(f"  Intensitas       : {item.get('nilai')} "
                      f"(CF user {inferensi.format_angka(item.get('cf_user', 0))})")
     for item in masukan.get("kondisi_mesin", []):
@@ -311,6 +311,8 @@ def format_detail_riwayat(record):
     for p in peringkat:
         baris.append(f"  {p.get('peringkat')}. {p.get('jenis_oli')} - "
                      f"{inferensi.format_persen(p.get('cf_akhir', 0))}")
+    for pesan in hasil.get("peringatan_validasi", []):
+        baris.append(f"  Peringatan: {pesan}")
     baris += ["", "LOG PROSES (snapshot saat konsultasi)", penjelasan.get("log_proses", "-")]
     return "\n".join(baris)
 
@@ -444,28 +446,22 @@ class KonsultasiTab(ttk.Frame):
 
     # ---- Perilaku form ----------------------------------------------------
     def _on_kondisi(self, id_faktor):
+        """Normal eksklusif: memilih Normal melepas kondisi lain, dan sebaliknya."""
         data = self.kondisi[id_faktor]
-        if not data["var"].get():
+        if data["var"].get():
+            eksklusif = data["faktor"]["tipe_input"] == "exclusive"
+            for lain_id, lain in self.kondisi.items():
+                lain_eksklusif = lain["faktor"]["tipe_input"] == "exclusive"
+                if lain_id != id_faktor and (eksklusif or lain_eksklusif):
+                    lain["var"].set(False)
+                    lain["var_keyakinan"].set("")
+        else:
             data["var_keyakinan"].set("")
         self._perbarui_kondisi()
 
     def _perbarui_kondisi(self):
-        """Normal eksklusif: bila Normal dicentang kondisi lain nonaktif, dan sebaliknya.
-
-        Combobox keyakinan hanya tampil untuk kondisi yang dicentang.
-        """
-        dicentang = [d for d in self.kondisi.values() if d["var"].get()]
-        ada_eksklusif = any(d["faktor"]["tipe_input"] == "exclusive" for d in dicentang)
-        ada_lain = any(d["faktor"]["tipe_input"] != "exclusive" for d in dicentang)
+        """Combobox keyakinan hanya tampil untuk kondisi yang dicentang."""
         for data in self.kondisi.values():
-            eksklusif = data["faktor"]["tipe_input"] == "exclusive"
-            nonaktif = ada_lain if eksklusif else ada_eksklusif
-            if nonaktif and data["var"].get():  # data lama yang bertentangan
-                data["var"].set(False)
-                data["var_keyakinan"].set("")
-            data["cek"].state(["disabled"] if nonaktif else ["!disabled"])
-            data["cek"].configure(
-                text=data["faktor"]["nama"] + (" (nonaktif)" if nonaktif else ""))
             if data["var"].get():
                 data["combo"].pack(side="right")
             else:
@@ -540,9 +536,33 @@ class HasilKonsultasiWindow(tk.Toplevel):
         ttk.Button(tombol, text="Tutup", style="Primary.TButton", width=10,
                    command=self.destroy).pack(side="left")
 
-        self._bagian_customer(isi, record)
-        self._bagian_ranking(isi, record)
-        self._bagian_saran(isi, record)
+        # Isi dapat digulir agar peringatan atau saran panjang tidak terpotong.
+        area = ttk.Frame(isi, style="panel.TFrame")
+        area.pack(fill="both", expand=True)
+        kanvas = tk.Canvas(area, bg=config.PANEL, highlightthickness=0, bd=0)
+        gulir = ttk.Scrollbar(area, orient="vertical", command=kanvas.yview)
+        konten = ttk.Frame(kanvas, style="panel.TFrame")
+        jendela = kanvas.create_window(0, 0, window=konten, anchor="nw")
+        kanvas.configure(yscrollcommand=gulir.set)
+
+        def _atur_ukuran(_event=None):
+            kanvas.itemconfigure(jendela, width=kanvas.winfo_width())
+            kanvas.configure(scrollregion=kanvas.bbox("all"))
+            if konten.winfo_reqheight() > kanvas.winfo_height():
+                gulir.pack(side="right", fill="y", padx=(6, 0))
+            else:
+                gulir.pack_forget()
+
+        konten.bind("<Configure>", _atur_ukuran)
+        kanvas.bind("<Configure>", _atur_ukuran)
+        kanvas.bind("<Enter>", lambda _e: kanvas.bind_all(
+            "<MouseWheel>", lambda e: kanvas.yview_scroll(int(-e.delta / 120), "units")))
+        kanvas.bind("<Leave>", lambda _e: kanvas.unbind_all("<MouseWheel>"))
+        kanvas.pack(side="left", fill="both", expand=True)
+
+        self._bagian_customer(konten, record)
+        self._bagian_ranking(konten, record)
+        self._bagian_saran(konten, record)
         self.focus_set()
 
     def _bagian_customer(self, parent, record):
@@ -584,8 +604,11 @@ class HasilKonsultasiWindow(tk.Toplevel):
             ttk.Label(frame, style="faktor.Muted.TLabel", wraplength=self.LEBAR_TEKS,
                       text=f"Tidak layak: {t['jenis_oli']} - {t['alasan']}").pack(
                 anchor="w", pady=(6, 0))
+        for pesan in hasil.get("peringatan_validasi", []):
+            ttk.Label(frame, style="faktor.Danger.TLabel", wraplength=self.LEBAR_TEKS,
+                      text=f"Peringatan: {pesan}").pack(anchor="w", pady=(6, 0))
         ttk.Label(frame, style="faktor.Muted.TLabel", wraplength=self.LEBAR_TEKS,
-                  text="Nilai CF dari basis pengetahuan contoh (belum divalidasi pakar); "
+                  text="Nilai CF adalah tingkat keyakinan berdasarkan basis pengetahuan, "
                        "bukan probabilitas atau jaminan kecocokan produk.").pack(
             anchor="w", pady=(8, 0))
 
@@ -596,7 +619,7 @@ class HasilKonsultasiWindow(tk.Toplevel):
         saran = hasil.get("saran", {})
         masukan = record.get("input", {})
         dasar = [masukan.get("jenis_motor", "-")]
-        dasar += [i.get("nilai") for i in masukan.get("intensitas", [])]
+        dasar += [i.get("nilai") for i in data_manager.daftar_intensitas(masukan)]
         dasar += [k.get("nilai") for k in masukan.get("kondisi_mesin", [])]
         baris = [f"Spesifikasi: {saran.get('spesifikasi_jaso') or hasil.get('spesifikasi', '-')}"]
         if saran:
@@ -846,7 +869,7 @@ class _PanelCrud(ttk.Frame):
         tombol.pack(fill="x", pady=(8, 0))
         for kolom, (teks, gaya, perintah) in enumerate((
             ("Tambah", "Primary.TButton", self.tambah),
-            ("Ubah", "Dark.TButton", self.ubah),
+            ("Edit", "Dark.TButton", self.ubah),
             ("Hapus", "Danger.TButton", self.hapus),
         )):
             tombol.columnconfigure(kolom, weight=1, uniform="tombol")
@@ -880,6 +903,21 @@ class _PanelCrud(ttk.Frame):
         combo = ttk.Combobox(self.form, textvariable=var, values=nilai, state="readonly")
         combo.pack(fill="x")
         return combo
+
+    def _baris_ganda(self, kiri, kanan):
+        """Dua isian bersebelahan; ``kiri``/``kanan`` = (label, var, nilai combo atau None)."""
+        baris = ttk.Frame(self.form, style="kartu.TFrame")
+        baris.pack(fill="x")
+        for kolom, (label, var, nilai) in enumerate((kiri, kanan)):
+            baris.columnconfigure(kolom, weight=2 if kolom == 0 else 3, uniform="ganda")
+            ttk.Label(baris, text=label, style="kartu.TLabel").grid(
+                row=0, column=kolom, sticky="w", pady=(4, 1), padx=(0 if kolom == 0 else 6, 0))
+            if nilai is None:
+                widget = ttk.Entry(baris, textvariable=var, width=10)
+            else:
+                widget = ttk.Combobox(baris, textvariable=var, values=nilai, state="readonly",
+                                      width=10)
+            widget.grid(row=1, column=kolom, sticky="ew", padx=(0 if kolom == 0 else 6, 0))
 
     def _on_pilih(self, _event=None):
         pilihan = self.tree.selection()
@@ -979,7 +1017,7 @@ class FaktorPanel(_PanelCrud):
              ("kategori", "Kategori", 150, "w", "w"), ("tipe", "Tipe Input", 90, "w", "w"),
              ("jaso", "JASO", 100, "w", "w"))
     JUDUL_DAFTAR = "Daftar Faktor"
-    JUDUL_FORM = "Tambah / Ubah Faktor"
+    JUDUL_FORM = "Tambah / Edit Faktor"
     CATATAN_DAFTAR = ("Jenis motor hanya menentukan spesifikasi JASO dan tidak dipakai sebagai "
                       "evidence CF. Faktor yang masih dipakai aturan tidak dapat dihapus.")
     CATATAN_FORM = ("Tersimpan ke knowledge_base.json. JASO hanya untuk kategori Jenis Motor, "
@@ -1084,10 +1122,10 @@ class FaktorPanel(_PanelCrud):
 
 class RekomendasiPanel(_PanelCrud):
     KOLOM = (("id", "Kode", 55, "w", "w"), ("jenis", "Jenis Oli", 130, "w", "w"),
-             ("jaso", "JASO", 100, "w", "w"), ("sae", "SAE", 150, "w", "w"),
-             ("interval", "Interval", 150, "w", "w"))
+             ("jaso", "JASO", 100, "w", "w"), ("sae", "SAE", 130, "w", "w"),
+             ("interval", "Interval", 130, "w", "w"), ("status", "Status", 110, "w", "w"))
     JUDUL_DAFTAR = "Daftar Rekomendasi"
-    JUDUL_FORM = "Tambah / Ubah Rekomendasi"
+    JUDUL_FORM = "Tambah / Edit Rekomendasi"
     CATATAN_DAFTAR = ("spesifikasi_jaso, SAE, dan interval masih nilai contoh, belum diverifikasi "
                       "pakar. JASO ditentukan oleh produk, bukan jenis bahan dasar oli.")
     CATATAN_FORM = "JASO dipisah koma (MA, MA1, MA2, MB). SAE/interval dari manual atau pakar."
@@ -1096,9 +1134,11 @@ class RekomendasiPanel(_PanelCrud):
         self.var_id, self.var_jenis, self.var_jaso = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self.var_sae, self.var_interval = tk.StringVar(), tk.StringVar()
         self.var_info, self.var_ket = tk.StringVar(), tk.StringVar()
+        self.var_status = tk.StringVar(value=config.STATUS_BELUM_VALID)
         self._baris_entry("Kode Rekomendasi", self.var_id)
         self._baris_entry("Jenis Oli", self.var_jenis)
-        self._baris_entry("Spesifikasi JASO", self.var_jaso)
+        self._baris_ganda(("Spesifikasi JASO", self.var_jaso, None),
+                          ("Status validasi", self.var_status, config.STATUS_VALIDASI))
         self._baris_entry("Kekentalan SAE", self.var_sae)
         self._baris_entry("Interval Penggantian", self.var_interval)
         self._baris_entry("Informasi", self.var_info)
@@ -1106,7 +1146,8 @@ class RekomendasiPanel(_PanelCrud):
 
     def data_tree(self):
         return [(r["id"], r["jenis_oli"], ", ".join(r["spesifikasi_jaso"]),
-                 r.get("kekentalan_sae", ""), r.get("interval_penggantian", ""))
+                 r.get("kekentalan_sae", ""), r.get("interval_penggantian", ""),
+                 validasi.status_validasi(r))
                 for r in self.app.basis["rekomendasi"]]
 
     def isi_form(self, id_data):
@@ -1118,6 +1159,7 @@ class RekomendasiPanel(_PanelCrud):
         self.var_interval.set(r.get("interval_penggantian", ""))
         self.var_info.set(r.get("informasi", ""))
         self.var_ket.set(r.get("keterangan", ""))
+        self.var_status.set(validasi.status_validasi(r))
 
     def baca_form(self):
         id_rek, jenis = self._id_form(), self.var_jenis.get().strip()
@@ -1130,6 +1172,7 @@ class RekomendasiPanel(_PanelCrud):
             "interval_penggantian": self.var_interval.get().strip(),
             "informasi": self.var_info.get().strip(),
             "keterangan": self.var_ket.get().strip(),
+            "status_validasi": self.var_status.get() or config.STATUS_BELUM_VALID,
         }
 
     def tambah_ke(self, basis, data):
@@ -1151,30 +1194,34 @@ class RekomendasiPanel(_PanelCrud):
         for var in (self.var_id, self.var_jenis, self.var_jaso, self.var_sae,
                     self.var_interval, self.var_info, self.var_ket):
             var.set("")
+        self.var_status.set(config.STATUS_BELUM_VALID)
         self._bersihkan_pilihan()
 
 
 class AturanPanel(_PanelCrud):
-    KOLOM = (("id", "Kode", 60, "w", "w"), ("if", "IF Faktor", 230, "w", "w"),
-             ("then", "THEN Rekomendasi", 170, "w", "w"), ("cf", "CF Pakar", 80, "w", "w"))
+    KOLOM = (("id", "Kode", 55, "w", "w"), ("aturan", "Aturan", 470, "w", "w"),
+             ("status", "Status", 120, "w", "w"))
     JUDUL_DAFTAR = "Aturan IF–THEN"
-    JUDUL_FORM = "Tambah / Ubah Aturan"
-    CATATAN_DAFTAR = ("Nilai CF pakar masih contoh dan belum divalidasi pakar (mekanik). "
-                      "Jenis motor tidak dipakai sebagai kondisi IF karena hanya menentukan JASO.")
+    JUDUL_FORM = "Tambah / Edit Aturan"
+    CATATAN_DAFTAR = ("Nilai CF pakar masih contoh; ubah status menjadi \"tervalidasi\" hanya "
+                      "setelah dikonfirmasi pakar (mekanik). Jenis motor tidak dipakai sebagai "
+                      "kondisi IF karena hanya menentukan JASO.")
     CATATAN_FORM = ("CF di luar 0–1 atau kode ganda ditolak. "
                     "AND: CF(E) = minimum; OR: CF(E) = maksimum.")
 
     def _bangun_form(self):
         self.var_id, self.var_operator = tk.StringVar(), tk.StringVar(value="AND")
         self.var_then, self.var_cf, self.var_ket = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self.var_status = tk.StringVar(value=config.STATUS_BELUM_VALID)
         self._baris_entry("Kode Aturan", self.var_id)
         self._label("Faktor (IF) — klik untuk memilih satu/lebih")
         self.list_kondisi = buat_listbox(self.form, tinggi=4)
         self.list_kondisi.pack(fill="x")
-        self._baris_combo("Operator", self.var_operator, config.OPERATOR_ATURAN)
         self.combo_then = self._baris_combo("Rekomendasi (THEN)", self.var_then, [])
-        self._baris_entry("CF Pakar (0–1)", self.var_cf)
-        self._baris_entry("Keterangan", self.var_ket)
+        self._baris_ganda(("Operator", self.var_operator, config.OPERATOR_ATURAN),
+                          ("CF Pakar (0–1)", self.var_cf, None))
+        self._baris_combo("Status validasi", self.var_status, config.STATUS_VALIDASI)
+        self._baris_entry("Keterangan / sumber", self.var_ket)
         self._id_kondisi = []
 
     def segarkan_pilihan(self):
@@ -1196,10 +1243,11 @@ class AturanPanel(_PanelCrud):
         nama_rek = {r["id"]: r["jenis_oli"] for r in basis["rekomendasi"]}
         hasil = []
         for a in basis["aturan"]:
-            kondisi = [f"{fid} {faktor.get(fid, '?')}" for fid in a["kondisi"]]
-            hasil.append((a["id"], f" {a['operator']} ".join(kondisi),
-                          f"{a['then']} {nama_rek.get(a['then'], '?')}",
-                          inferensi.format_angka(a["cf_pakar"])))
+            kondisi = f" {a['operator']} ".join(faktor.get(fid, fid) for fid in a["kondisi"])
+            hasil.append((a["id"],
+                          f"IF {kondisi} THEN {nama_rek.get(a['then'], a['then'])} "
+                          f"CF_pakar = {inferensi.format_angka(a['cf_pakar'])}",
+                          validasi.status_validasi(a)))
         return hasil
 
     def isi_form(self, id_data):
@@ -1215,6 +1263,7 @@ class AturanPanel(_PanelCrud):
         self.var_then.set(f"{a['then']} {nama_rek.get(a['then'], '')}")
         self.var_cf.set(inferensi.format_angka(a["cf_pakar"]))
         self.var_ket.set(a.get("keterangan", ""))
+        self.var_status.set(validasi.status_validasi(a))
 
     def baca_form(self):
         id_aturan = self._id_form()
@@ -1232,6 +1281,7 @@ class AturanPanel(_PanelCrud):
             "then": self.var_then.get().split(" ", 1)[0],
             "cf_pakar": validasi.parse_cf_pakar(self.var_cf.get()),
             "keterangan": self.var_ket.get().strip(),
+            "status_validasi": self.var_status.get() or config.STATUS_BELUM_VALID,
         }
 
     def tambah_ke(self, basis, data):
@@ -1249,6 +1299,7 @@ class AturanPanel(_PanelCrud):
         for var in (self.var_id, self.var_then, self.var_cf, self.var_ket):
             var.set("")
         self.var_operator.set("AND")
+        self.var_status.set(config.STATUS_BELUM_VALID)
         self.list_kondisi.selection_clear(0, "end")
         self._bersihkan_pilihan()
 
@@ -1387,10 +1438,9 @@ class App(tk.Tk):
                 "Input belum valid",
                 "Periksa kembali isian berikut:\n\n- " + "\n- ".join(e.daftar_pesan), parent=self)
             return None
-        try:
-            proses = inferensi.proses_konsultasi(self.basis, data["jenis_motor"], data["evidence"])
-        except ValueError as e:
-            messagebox.showerror("Inferensi gagal", str(e), parent=self)
+        proses = inferensi.jalankan_konsultasi(self.basis, data["jenis_motor"], data["evidence"])
+        if proses["status"] != "success":
+            messagebox.showerror("Perhitungan CF gagal", proses["pesan"], parent=self)
             return None
 
         waktu = datetime.now()

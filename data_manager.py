@@ -188,6 +188,17 @@ def hapus_riwayat(id_konsultasi, path=None):
     save_riwayat(sisa, path)
 
 
+def daftar_intensitas(masukan):
+    """Intensitas pada input riwayat sebagai list.
+
+    Record baru menyimpan objek ``{nilai, cf_user}``; record lama menyimpan list.
+    """
+    nilai = masukan.get("intensitas")
+    if isinstance(nilai, dict):
+        return [nilai]
+    return list(nilai or [])
+
+
 def buat_record_riwayat(id_konsultasi, waktu, customer, proses):
     """Susun record riwayat berisi snapshot input, hasil, dan log proses.
 
@@ -204,10 +215,11 @@ def buat_record_riwayat(id_konsultasi, waktu, customer, proses):
             "jenis_motor": fakta["jenis_motor"]["nama"],
             "id_jenis_motor": fakta["jenis_motor"]["id"],
             "cf_jenis_motor": fakta["jenis_motor"]["cf_user"],
-            "intensitas": [
-                {"id": e["id"], "nilai": e["nama"], "cf_user": e["cf_user"]}
-                for e in fakta["evidence"] if e["kategori"] == config.KATEGORI_INTENSITAS
-            ],
+            "intensitas": next(
+                ({"id": e["id"], "nilai": e["nama"], "cf_user": e["cf_user"]}
+                 for e in fakta["evidence"] if e["kategori"] == config.KATEGORI_INTENSITAS),
+                None,
+            ),
             "kondisi_mesin": [
                 {"id": e["id"], "nilai": e["nama"], "cf_user": e["cf_user"]}
                 for e in fakta["evidence"] if e["kategori"] == config.KATEGORI_KONDISI
@@ -219,6 +231,7 @@ def buat_record_riwayat(id_konsultasi, waktu, customer, proses):
             "tereliminasi": copy.deepcopy(proses["tereliminasi"]),
             "tanpa_evidence": copy.deepcopy(proses["tanpa_evidence"]),
             "saran": copy.deepcopy(utama["saran"]) if utama else {},
+            "peringatan_validasi": list(proses.get("peringatan_validasi", [])),
         },
         "penjelasan": {
             "aturan_cocok": copy.deepcopy(proses["aturan_cocok"]),

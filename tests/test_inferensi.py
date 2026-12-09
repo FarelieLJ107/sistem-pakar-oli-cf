@@ -1,4 +1,4 @@
-"""Unit test mesin inferensi forward chaining + Certainty Factor."""
+"""Unit test mesin Certainty Factor (pencocokan aturan, CF, kombinasi, filter JASO)."""
 
 import copy
 import os
@@ -184,6 +184,67 @@ class TestPremisMajemuk(unittest.TestCase):
         salinan = copy.deepcopy(basis)
         inferensi.proses_konsultasi(basis, MOTOR_WAJIB, EVIDENCE_WAJIB)
         self.assertEqual(basis, salinan)
+
+
+class TestKombinasiBanyakEvidence(unittest.TestCase):
+    def test_tiga_evidence_satu_hipotesis(self):
+        # R02: A01 0,6x0,4=0,24 ; A02 0,4x0,6=0,24 ; A11 0,8x0,6=0,48
+        # 0,24 + 0,24x0,76 = 0,4224 ; 0,4224 + 0,48x0,5776 = 0,699648
+        proses = inferensi.proses_konsultasi(muat_basis(), "F03",
+                                             {"F05": 0.6, "F10": 0.4, "F09": 0.8})
+        cf = {p["id_rekomendasi"]: p["cf_akhir"] for p in proses["peringkat"]}
+        self.assertAlmostEqual(cf["R02"], 0.699648)
+        self.assertEqual([l["aturan"] for l in proses["kombinasi"]["R02"]], ["A01", "A02", "A11"])
+
+    def test_bebek_butuh_ma_atau_ma2(self):
+        proses = inferensi.proses_konsultasi(muat_basis(), "F01", {"F04": 1.0})
+        self.assertEqual(proses["spesifikasi"]["dibutuhkan"], ["MA", "MA2"])
+
+
+class TestFormatHasil(unittest.TestCase):
+    def test_status_success(self):
+        hasil = inferensi.jalankan_konsultasi(muat_basis(), MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.assertEqual(hasil["status"], "success")
+        for kunci in ("spesifikasi", "peringkat", "log_proses", "kesimpulan",
+                      "versi_pengetahuan"):
+            self.assertIn(kunci, hasil)
+
+    def test_status_error_tanpa_exception(self):
+        hasil = inferensi.jalankan_konsultasi(muat_basis(), "F04", EVIDENCE_WAJIB)
+        self.assertEqual(hasil["status"], "error")
+        self.assertIn("bukan faktor jenis motor", hasil["pesan"])
+
+    def test_basis_tidak_valid_menjadi_error(self):
+        basis = muat_basis()
+        basis["aturan"][0]["cf_pakar"] = 1.5
+        hasil = inferensi.jalankan_konsultasi(basis, MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.assertEqual(hasil["status"], "error")
+
+    def test_kesimpulan_memuat_alasan(self):
+        proses = inferensi.proses_konsultasi(muat_basis(), MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.assertIn("Alasan", proses["kesimpulan"])
+        self.assertIn("A03", proses["kesimpulan"])
+        self.assertIn("A04", proses["kesimpulan"])
+
+
+class TestStatusValidasiPakar(unittest.TestCase):
+    def test_data_contoh_memunculkan_peringatan(self):
+        proses = inferensi.proses_konsultasi(muat_basis(), MOTOR_WAJIB, EVIDENCE_WAJIB)
+        teks = " ".join(proses["peringatan_validasi"])
+        self.assertIn("A01, A02, A03, A04", teks)
+        self.assertIn("Spesifikasi JASO", teks)
+        self.assertIn("[belum divalidasi]", proses["log_proses"])
+        self.assertIn("Peringatan", proses["kesimpulan"])
+
+    def test_data_tervalidasi_tanpa_peringatan(self):
+        basis = muat_basis()
+        for item in basis["aturan"] + basis["rekomendasi"]:
+            item["status_validasi"] = "tervalidasi"
+        proses = inferensi.proses_konsultasi(basis, MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.assertEqual(proses["peringatan_validasi"], [])
+        self.assertNotIn("[belum divalidasi]", proses["log_proses"])
+        # Status validasi tidak mengubah nilai CF.
+        self.assertAlmostEqual(proses["peringkat"][0]["cf_akhir"], 0.6048)
 
 
 if __name__ == "__main__":

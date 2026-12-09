@@ -90,11 +90,20 @@ class TestRiwayat(DenganFolderSementara):
         self.assertEqual(record["versi_pengetahuan"], "1.0")
         self.assertEqual(record["input"]["jenis_motor"], "Sport")
         self.assertEqual(record["input"]["cf_jenis_motor"], 1.0)
-        self.assertEqual(record["input"]["intensitas"][0]["cf_user"], 0.6)
+        self.assertEqual(record["input"]["intensitas"]["cf_user"], 0.6)
+        self.assertEqual(record["input"]["intensitas"]["nilai"], "Jarak jauh")
+        self.assertTrue(record["hasil"]["peringatan_validasi"])
         self.assertEqual(record["hasil"]["spesifikasi"], "JASO MA atau JASO MA2")
         self.assertAlmostEqual(record["hasil"]["peringkat"][0]["cf_akhir"], 0.6048)
         self.assertIn("[7] KESIMPULAN", record["penjelasan"]["log_proses"])
         json.dumps(record)  # harus dapat disimpan sebagai JSON
+
+    def test_daftar_intensitas_format_lama_dan_baru(self):
+        lama = {"intensitas": [{"nilai": "Harian", "cf_user": 0.8}]}
+        baru = {"intensitas": {"nilai": "Harian", "cf_user": 0.8}}
+        self.assertEqual(data_manager.daftar_intensitas(lama), lama["intensitas"])
+        self.assertEqual(data_manager.daftar_intensitas(baru), [baru["intensitas"]])
+        self.assertEqual(data_manager.daftar_intensitas({}), [])
 
     def test_tidak_ada_file_sementara_tersisa(self):
         data_manager.tambah_riwayat(self.record("KNS-20261209-001"), self.path_riwayat)

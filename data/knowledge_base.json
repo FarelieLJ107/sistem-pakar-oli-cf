@@ -2,9 +2,9 @@
   "versi": "1.0",
   "metadata": {
     "judul": "Basis Pengetahuan Sistem Pakar Rekomendasi Oli Sepeda Motor",
-    "metode": "Forward Chaining + Certainty Factor",
+    "metode": "Certainty Factor",
     "keterangan": "nilai contoh",
-    "catatan": "Nilai CF pakar, pasangan faktor-rekomendasi, spesifikasi_jaso tiap jenis oli, serta saran SAE dan interval masih contoh dan belum diverifikasi pakar (mekanik). Jenis motor hanya menentukan spesifikasi JASO dan tidak menjadi evidence CF."
+    "catatan": "Nilai CF pakar, pasangan faktor-rekomendasi, spesifikasi_jaso tiap jenis oli, serta saran SAE dan interval masih contoh dan belum diverifikasi pakar (mekanik). Jenis motor hanya menentukan spesifikasi JASO dan tidak menjadi evidence CF. Setiap aturan dan rekomendasi memiliki status_validasi; ubah menjadi \"tervalidasi\" hanya setelah dikonfirmasi pakar."
   },
   "faktor": [
     {"id": "F01", "nama": "Bebek", "kategori": "jenis_motor", "tipe_input": "single"},
@@ -31,7 +31,8 @@
       "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "informasi": "Oli dengan bahan dasar minyak bumi hasil penyulingan.",
-      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar",
+      "status_validasi": "belum divalidasi"
     },
     {
       "id": "R02",
@@ -40,7 +41,8 @@
       "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "informasi": "Oli dengan campuran bahan dasar mineral dan sintetis.",
-      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar",
+      "status_validasi": "belum divalidasi"
     },
     {
       "id": "R03",
@@ -49,21 +51,22 @@
       "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
       "informasi": "Oli dengan bahan dasar hasil proses sintesis atau rekayasa kimia.",
-      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar",
+      "status_validasi": "belum divalidasi"
     }
   ],
   "aturan": [
-    {"id": "A01", "kondisi": ["F05"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "ilustrasi BAB 5"},
-    {"id": "A02", "kondisi": ["F10"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
-    {"id": "A03", "kondisi": ["F05"], "operator": "AND", "then": "R03", "cf_pakar": 0.8, "keterangan": "ilustrasi BAB 5"},
-    {"id": "A04", "kondisi": ["F10"], "operator": "AND", "then": "R03", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
-    {"id": "A05", "kondisi": ["F04"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
-    {"id": "A06", "kondisi": ["F04"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
-    {"id": "A07", "kondisi": ["F06"], "operator": "AND", "then": "R03", "cf_pakar": 0.9, "keterangan": "nilai contoh"},
-    {"id": "A08", "kondisi": ["F07"], "operator": "AND", "then": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
-    {"id": "A09", "kondisi": ["F07"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
-    {"id": "A10", "kondisi": ["F08"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
-    {"id": "A11", "kondisi": ["F09"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
-    {"id": "A12", "kondisi": ["F09"], "operator": "AND", "then": "R03", "cf_pakar": 0.4, "keterangan": "nilai contoh"}
+    {"id": "A01", "kondisi": ["F05"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "ilustrasi BAB 5", "status_validasi": "belum divalidasi"},
+    {"id": "A02", "kondisi": ["F10"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5", "status_validasi": "belum divalidasi"},
+    {"id": "A03", "kondisi": ["F05"], "operator": "AND", "then": "R03", "cf_pakar": 0.8, "keterangan": "ilustrasi BAB 5", "status_validasi": "belum divalidasi"},
+    {"id": "A04", "kondisi": ["F10"], "operator": "AND", "then": "R03", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5", "status_validasi": "belum divalidasi"},
+    {"id": "A05", "kondisi": ["F04"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A06", "kondisi": ["F04"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A07", "kondisi": ["F06"], "operator": "AND", "then": "R03", "cf_pakar": 0.9, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A08", "kondisi": ["F07"], "operator": "AND", "then": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A09", "kondisi": ["F07"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A10", "kondisi": ["F08"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A11", "kondisi": ["F09"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"},
+    {"id": "A12", "kondisi": ["F09"], "operator": "AND", "then": "R03", "cf_pakar": 0.4, "keterangan": "nilai contoh", "status_validasi": "belum divalidasi"}
   ]
 }

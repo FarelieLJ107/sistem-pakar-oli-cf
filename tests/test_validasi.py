@@ -125,6 +125,7 @@ class TestBasisPengetahuan(unittest.TestCase):
             {"id": ""},
             {"kondisi": ["F04", "F05"], "operator": "AND"},  # dua intensitas
             {"kondisi": ["F07", "F08"], "operator": "AND"},  # Normal + kondisi lain
+            {"status_validasi": "sudah"},  # status tidak dikenal
         ):
             with self.subTest(ubah=ubah):
                 self.assertTrue(validasi.validasi_aturan(self.basis, self.aturan(**ubah)))
@@ -144,6 +145,13 @@ class TestBasisPengetahuan(unittest.TestCase):
 
     def test_jenis_motor_wajib_punya_spesifikasi(self):
         self.basis["spesifikasi_motor"] = self.basis["spesifikasi_motor"][1:]
+        self.assertTrue(validasi.validasi_basis_pengetahuan(self.basis))
+
+    def test_status_validasi(self):
+        self.assertEqual(validasi.status_validasi({}), "belum divalidasi")
+        self.assertEqual(validasi.status_validasi({"status_validasi": "tervalidasi"}),
+                         "tervalidasi")
+        self.basis["rekomendasi"][0]["status_validasi"] = "x"
         self.assertTrue(validasi.validasi_basis_pengetahuan(self.basis))
 
     def test_kode_jaso_tidak_dikenal(self):

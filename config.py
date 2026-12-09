@@ -25,7 +25,7 @@ DESKRIPSI_APLIKASI = (
     "Membantu memilih jenis oli berdasarkan jenis motor, intensitas penggunaan, "
     "dan kondisi mesin."
 )
-IDENTITAS_METODE = "Forward Chaining + Certainty Factor (CF)"
+IDENTITAS_METODE = "Certainty Factor (CF)"
 
 # ---------------------------------------------------------------------------
 # Ukuran jendela
@@ -130,6 +130,11 @@ TIPE_INPUT_PER_KATEGORI = {
 
 KODE_JASO = ("MA", "MA1", "MA2", "MB")
 OPERATOR_ATURAN = ("AND", "OR")
+
+# Status validasi data pakar (aturan CF dan spesifikasi JASO jenis oli).
+STATUS_BELUM_VALID = "belum divalidasi"
+STATUS_TERVALIDASI = "tervalidasi"
+STATUS_VALIDASI = (STATUS_BELUM_VALID, STATUS_TERVALIDASI)
 
 # ---------------------------------------------------------------------------
 # Lain-lain

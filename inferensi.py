@@ -1,6 +1,8 @@
 """Mesin inferensi Sistem Pakar Rekomendasi Oli Sepeda Motor.
 
-Metode: forward chaining (data-driven) + Certainty Factor (CF).
+Metode sistem pakar: Certainty Factor (CF) saja. Pencocokan fakta dengan
+aturan IF-THEN (``cocokkan_aturan``) hanyalah mekanisme pengolahan basis
+pengetahuan untuk mengambil CF pakar, bukan metode inferensi tambahan.
 
 Pemisahan peran (jangan dicampur):
 - Jenis motor          -> spesifikasi JASO yang dibutuhkan (bukan evidence CF).
@@ -118,8 +120,8 @@ def teks_kondisi(basis, aturan):
 # ---------------------------------------------------------------------------
 # Tahapan inferensi
 # ---------------------------------------------------------------------------
-def forward_chaining(basis, evidence):
-    """Cocokkan working memory (evidence) dengan aturan IF-THEN.
+def cocokkan_aturan(basis, evidence):
+    """Cocokkan evidence pengguna dengan aturan IF-THEN pada basis pengetahuan.
 
     ``evidence`` = dict {id_faktor: cf_user} (tanpa jenis motor).
     Mengembalikan daftar aturan yang cocok (urut sesuai basis) beserta
@@ -153,6 +155,7 @@ def forward_chaining(basis, evidence):
             "cf_user": cf_e,
             "cf_pakar": aturan["cf_pakar"],
             "cf_hasil": cf_hasil,
+            "status_validasi": validasi.status_validasi(aturan),
         })
     return cocok
 
@@ -224,6 +227,7 @@ def filter_spesifikasi(basis, kandidat, spek_dibutuhkan):
                     "informasi": rek.get("informasi", ""),
                     "tips": list(TIPS_UMUM),
                 },
+                "status_spesifikasi": validasi.status_validasi(rek),
             })
         else:
             tereliminasi.append({
@@ -266,8 +270,9 @@ def buat_log_proses(proses):
     if not proses["aturan_cocok"]:
         baris.append("- Tidak ada aturan yang cocok dengan fakta.")
     for r in proses["aturan_cocok"]:
+        tanda = "" if r["status_validasi"] == config.STATUS_TERVALIDASI else " [belum divalidasi]"
         baris.append(f"- {r['id']}: IF {r['if_teks']} THEN {r['then_teks']} "
-                     f"(CF pakar = {a(r['cf_pakar'])})")
+                     f"(CF pakar = {a(r['cf_pakar'])}){tanda}")
 
     baris.append("")
     baris.append("[4] PERHITUNGAN CF")
@@ -349,6 +354,10 @@ def buat_kesimpulan(proses):
     ]
     if saran["informasi"]:
         baris.append(f"Penjelasan        : {saran['informasi']}")
+    alasan = [r for r in proses["aturan_cocok"] if r["then"] == utama["id_rekomendasi"]]
+    if alasan:
+        baris.append("Alasan            : didukung evidence " + ", ".join(
+            f"{r['if_teks']} ({r['id']})" for r in alasan))
     if len(proses["peringkat"]) > 1:
         lain = ", ".join(
             f"{p['jenis_oli']} {format_persen(p['cf_akhir'])}" for p in proses["peringkat"][1:]
@@ -356,6 +365,8 @@ def buat_kesimpulan(proses):
         baris.append(f"Alternatif        : {lain}")
     baris.append("Catatan: nilai CF adalah tingkat keyakinan berdasarkan basis pengetahuan, "
                  "bukan probabilitas atau jaminan kecocokan produk.")
+    if proses.get("peringatan_validasi"):
+        baris.append("Peringatan: " + " ".join(proses["peringatan_validasi"]))
     return "\n".join(baris)
 
 
@@ -395,8 +406,8 @@ def proses_konsultasi(basis, id_jenis_motor, evidence):
     # Jenis motor -> spesifikasi (aturan spesifikasi, bukan evidence CF).
     spek = tentukan_spesifikasi(basis, id_jenis_motor)
 
-    # 3-6. Forward chaining + CF tiap aturan.
-    aturan_cocok = forward_chaining(basis, working_memory)
+    # 3-5. Cocokkan evidence dengan aturan, ambil CF pakar, hitung CF(H,E).
+    aturan_cocok = cocokkan_aturan(basis, working_memory)
 
     # 7-8. Kelompokkan per hipotesis dan kombinasikan.
     cf_akhir, langkah = kombinasikan_per_hipotesis(aturan_cocok)
@@ -429,6 +440,34 @@ def proses_konsultasi(basis, id_jenis_motor, evidence):
         "rekomendasi_basis": [{"id": r["id"], "jenis_oli": r["jenis_oli"]}
                               for r in basis["rekomendasi"]],
     }
+    proses["peringatan_validasi"] = buat_peringatan_validasi(proses)
     proses["kesimpulan"] = buat_kesimpulan(proses)
     proses["log_proses"] = buat_log_proses(proses)
     return proses
+
+
+def buat_peringatan_validasi(proses):
+    """Daftar peringatan bila hasil memakai data pakar yang belum divalidasi."""
+    peringatan = []
+    aturan = [r["id"] for r in proses["aturan_cocok"]
+              if r["status_validasi"] != config.STATUS_TERVALIDASI]
+    if aturan:
+        peringatan.append(f"CF pakar aturan {', '.join(aturan)} belum divalidasi pakar.")
+    spek = [p["jenis_oli"] for p in proses["peringkat"]
+            if p["status_spesifikasi"] != config.STATUS_TERVALIDASI]
+    if spek:
+        peringatan.append(f"Spesifikasi JASO {', '.join(spek)} belum divalidasi pakar.")
+    return peringatan
+
+
+def jalankan_konsultasi(basis, id_jenis_motor, evidence):
+    """Pembungkus ``proses_konsultasi`` dengan format hasil yang konsisten.
+
+    Berhasil : {"status": "success", ...isi proses_konsultasi...}
+    Gagal    : {"status": "error", "pesan": "..."} (tanpa exception ke GUI).
+    """
+    try:
+        proses = proses_konsultasi(basis, id_jenis_motor, evidence)
+    except (ValueError, KeyError, TypeError) as galat:
+        return {"status": "error", "pesan": str(galat)}
+    return {"status": "success", **proses}

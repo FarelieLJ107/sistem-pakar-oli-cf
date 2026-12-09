@@ -308,7 +308,22 @@ def validasi_aturan(basis, aturan):
     if not _adalah_angka(cf) or not 0.0 <= cf <= 1.0:
         kesalahan.append(f"{label}: CF Pakar harus berupa angka pada rentang 0 sampai 1.")
 
+    kesalahan.extend(_validasi_status(aturan, label))
     return kesalahan
+
+
+def _validasi_status(data, label):
+    """``status_validasi`` opsional; bila diisi harus salah satu STATUS_VALIDASI."""
+    status = data.get("status_validasi", config.STATUS_BELUM_VALID)
+    if status not in config.STATUS_VALIDASI:
+        return [f"{label}: status validasi harus salah satu dari "
+                f"{', '.join(config.STATUS_VALIDASI)}."]
+    return []
+
+
+def status_validasi(data):
+    """Status validasi data pakar; data tanpa status dianggap belum divalidasi."""
+    return data.get("status_validasi", config.STATUS_BELUM_VALID)
 
 
 def _kunci_aturan(aturan):
@@ -401,6 +416,7 @@ def validasi_basis_pengetahuan(basis):
         kesalahan.extend(
             _validasi_daftar_jaso(r.get("spesifikasi_jaso"), f"Rekomendasi {rid}", True)
         )
+        kesalahan.extend(_validasi_status(r, f"Rekomendasi {rid}"))
         for kunci in ("kekentalan_sae", "interval_penggantian", "informasi"):
             if not isinstance(r.get(kunci, ""), str):
                 kesalahan.append(f"Rekomendasi {rid}: {kunci} harus berupa teks.")
