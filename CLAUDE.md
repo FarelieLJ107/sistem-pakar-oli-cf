@@ -15,19 +15,20 @@ Panduan untuk Claude Code saat bekerja di repository ini. Baca juga `docs/SPESIF
 ```
 main.py                   # entry point: cek dependensi, siapkan data, jalankan App
 app_tkinter.py            # GUI + controller (App, tab-tab, jendela hasil)
-inferensi.py              # mesin inferensi: forward chaining + Certainty Factor
+inferensi.py              # mesin Certainty Factor: pencocokan aturan, CF, kombinasi, filter JASO
 data_manager.py           # baca/tulis JSON atomik, riwayat, versi basis, hash password admin
 validasi.py               # validasi customer, faktor konsultasi, dan basis pengetahuan
 config.py                 # warna, ukuran, font, padding, skala keyakinan, path file
 data/knowledge_base.json  # basis pengetahuan (versi naik setiap perubahan admin)
 data/riwayat_konsultasi.json, data/admin_config.json  # dibuat saat runtime, tidak di-commit
 assets/icon.png
-tests/                    # unittest: inferensi, validasi, data_manager
+tests/                    # unittest: inferensi, validasi, data_manager, gui (dilewati tanpa layar)
 docs/SPESIFIKASI.md       # spesifikasi lengkap
 ```
 Pisahkan logika dari tampilan: hanya `app_tkinter.py` dan `main.py` yang boleh mengimpor tkinter.
 
 ## Metodologi (jangan diubah tanpa persetujuan)
+- Metode sistem pakar hanya Certainty Factor. Jangan menyebut Forward/Backward Chaining sebagai metode di kode, UI, maupun dokumen; pencocokan aturan hanyalah pengolahan basis pengetahuan.
 - Jenis motor hanya menentukan spesifikasi JASO (Matic → MB, Bebek/Sport → MA atau MA2), bukan evidence CF.
 - Intensitas dan kondisi mesin = evidence untuk hipotesis Oli Mineral / Semi-sintetis / Sintetis.
 - CF = peringkat; filter spesifikasi JASO = kelayakan kandidat akhir.
@@ -47,5 +48,7 @@ Pisahkan logika dari tampilan: hanya `app_tkinter.py` dan `main.py` yang boleh m
 ## Konvensi
 - Komentar, docstring, label UI, dan pesan error dalam bahasa Indonesia.
 - Nilai CF pakar, `spesifikasi_jaso` tiap jenis oli, serta SAE/interval di JSON masih CONTOH (belum hasil wawancara mekanik). Beri `"keterangan": "nilai contoh"` di metadata; jangan dianggap data final.
+- Setiap aturan dan rekomendasi punya `status_validasi` ("belum divalidasi" / "tervalidasi"). Jangan mengubahnya menjadi "tervalidasi" tanpa konfirmasi pakar; hasil yang memakai data belum tervalidasi wajib diberi peringatan.
+- Hasil audit terhadap master prompt: `docs/AUDIT.md`.
 - Setiap perubahan pada rumus atau struktur JSON harus diikuti pembaruan tes dan `docs/SPESIFIKASI.md`.
 - Commit kecil dengan pesan berbahasa Indonesia yang jelas.
