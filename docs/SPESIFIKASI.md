@@ -1,119 +1,140 @@
-# Spesifikasi Aplikasi — Sistem Pakar Pemilihan Oli Sepeda Motor
+# Spesifikasi Aplikasi — Sistem Pakar Rekomendasi Oli Sepeda Motor (Certainty Factor)
 
-Status: rancangan untuk prototype. Nilai CF pakar dan pasangan faktor–rekomendasi masih contoh dan menunggu validasi mekanik (pakar).
+Status: prototype. Nilai CF pakar, pasangan faktor–rekomendasi, metadata `spesifikasi_jaso` tiap jenis oli, serta saran SAE dan interval masih **contoh** dan menunggu validasi mekanik (pakar).
 
-## 1. Basis pengetahuan
+Catatan metodologi: sistem adalah alat bantu rekomendasi berbasis pengetahuan. Nilai CF bukan probabilitas ilmiah, jaminan kualitas oli, atau jaminan bahwa produk tertentu pasti cocok.
+
+## 1. Pemisahan peran (wajib dipertahankan)
+| Komponen | Peran |
+|---|---|
+| Jenis motor | Menentukan spesifikasi JASO yang dibutuhkan (CF user otomatis 1,0). **Bukan** evidence CF. |
+| Intensitas penggunaan + kondisi mesin | Evidence untuk hipotesis jenis oli. |
+| Certainty Factor | Peringkat hipotesis H1 Oli Mineral, H2 Oli Semi-sintetis, H3 Oli Sintetis. |
+| Filter spesifikasi | Kandidat hanya layak bila metadata `spesifikasi_jaso`-nya memuat minimal satu kode JASO yang dibutuhkan motor. |
+
+Aturan seperti `Matic + Harian → Oli Mineral` dilarang; validasi menolak aturan yang kondisinya memuat faktor jenis motor.
+
+## 2. Basis pengetahuan (`data/knowledge_base.json`, versi awal 1.0)
 
 ### Faktor
 | ID | Nama | Kategori | Tipe input |
 |---|---|---|---|
-| F01 | Bebek | jenis_motor | single (CF_user otomatis 1,0) |
-| F02 | Matic | jenis_motor | single (CF_user otomatis 1,0) |
-| F03 | Sport | jenis_motor | single (CF_user otomatis 1,0) |
-| F04 | Harian | intensitas | single + keyakinan |
-| F05 | Jarak jauh | intensitas | single + keyakinan |
-| F06 | Balap | intensitas | single + keyakinan |
-| F07 | Normal | kondisi_mesin | exclusive + keyakinan |
-| F08 | Boros oli | kondisi_mesin | multi + keyakinan |
-| F09 | Suara kasar | kondisi_mesin | multi + keyakinan |
-| F10 | Cepat panas | kondisi_mesin | multi + keyakinan |
+| F01 | Bebek | jenis_motor | single |
+| F02 | Matic | jenis_motor | single |
+| F03 | Sport | jenis_motor | single |
+| F04 | Harian | intensitas | single |
+| F05 | Jarak jauh | intensitas | single |
+| F06 | Balap | intensitas | single |
+| F07 | Normal | kondisi_mesin | exclusive |
+| F08 | Boros oli | kondisi_mesin | multi |
+| F09 | Suara kasar | kondisi_mesin | multi |
+| F10 | Cepat panas | kondisi_mesin | multi |
 
-### Rekomendasi (jenis oli)
-| ID | Nama |
-|---|---|
-| R01 | Oli Mineral |
-| R02 | Oli Semi-sintetis |
-| R03 | Oli Sintetis |
-
-### Spesifikasi ditentukan jenis motor (bukan diranking CF)
+### Spesifikasi motor (aturan awal; tetap ikuti rekomendasi pabrikan)
 | Jenis motor | Spesifikasi |
 |---|---|
-| Bebek | JASO MA |
-| Sport | JASO MA2 |
 | Matic | JASO MB |
+| Bebek | JASO MA atau MA2 |
+| Sport | JASO MA atau MA2 |
 
-Output akhir = jenis oli hasil ranking CF + spesifikasi sesuai jenis motor, contoh: "Oli Sintetis JASO MA2 – 92,10%".
-Catatan: pemetaan spesifikasi ini usulan awal dan harus dikonfirmasi ke pakar.
-
-### Aturan
-Bentuk: IF faktor THEN rekomendasi (CF_pakar 0–1), satu faktor per aturan.
-Contoh nilai yang dipakai untuk pengujian (ilustrasi BAB 5 laporan):
-
-| ID | IF | THEN | CF_pakar |
+### Rekomendasi
+| ID | Jenis oli | spesifikasi_jaso | SAE / interval |
 |---|---|---|---|
-| A01 | F03 Sport | R02 | 0,6 |
-| A02 | F05 Jarak jauh | R02 | 0,4 |
-| A03 | F10 Cepat panas | R02 | 0,6 |
-| A04 | F03 Sport | R03 | 0,8 |
-| A05 | F05 Jarak jauh | R03 | 0,8 |
-| A06 | F10 Cepat panas | R03 | 0,6 |
+| R01 | Oli Mineral | MA, MA2, MB | Ikuti buku manual kendaraan (belum diisi pakar) |
+| R02 | Oli Semi-sintetis | MA, MA2, MB | idem |
+| R03 | Oli Sintetis | MA, MA2, MB | idem |
 
-Aturan untuk faktor lain dibuat dengan nilai contoh dan diberi tanda bahwa nilainya belum final.
+`spesifikasi_jaso` = nilai contoh, belum diverifikasi pakar. Jenis bahan dasar oli tidak menentukan JASO; JASO ditentukan oleh produk. Dengan data contoh ini filter tetap dijalankan dan dicatat di log, tetapi tidak ada kandidat yang tereliminasi. Admin dapat mengubahnya lewat tab Kelola Pengetahuan.
 
-### Skala keyakinan pengguna (CF_user)
+### Aturan (satu kondisi per aturan; semua nilai contoh)
+| ID | IF | THEN | CF pakar | Keterangan |
+|---|---|---|---|---|
+| A01 | Jarak jauh | Semi-sintetis | 0,4 | ilustrasi BAB 5 |
+| A02 | Cepat panas | Semi-sintetis | 0,6 | ilustrasi BAB 5 |
+| A03 | Jarak jauh | Sintetis | 0,8 | ilustrasi BAB 5 |
+| A04 | Cepat panas | Sintetis | 0,6 | ilustrasi BAB 5 |
+| A05 | Harian | Mineral | 0,6 | nilai contoh |
+| A06 | Harian | Semi-sintetis | 0,4 | nilai contoh |
+| A07 | Balap | Sintetis | 0,9 | nilai contoh |
+| A08 | Normal | Mineral | 0,4 | nilai contoh |
+| A09 | Normal | Semi-sintetis | 0,4 | nilai contoh |
+| A10 | Boros oli | Mineral | 0,6 | nilai contoh |
+| A11 | Suara kasar | Semi-sintetis | 0,6 | nilai contoh |
+| A12 | Suara kasar | Sintetis | 0,4 | nilai contoh |
+
+Aturan lama yang memakai jenis motor sebagai evidence (Sport→Semi-sintetis/Sintetis, Bebek/Matic→Mineral/Semi-sintetis) sudah dihapus.
+
+### Skala keyakinan pengguna (CF user) — `config.SKALA_KEYAKINAN`
 | Pilihan | Nilai |
 |---|---|
-| Sedikit yakin | 0,4 |
-| Cukup yakin | 0,6 |
+| Tidak Yakin | 0,2 |
+| Kurang Yakin | 0,4 |
+| Cukup Yakin | 0,6 |
 | Yakin | 0,8 |
-| Sangat yakin | 1,0 |
+| Sangat Yakin | 1,0 |
 
-Combobox keyakinan tidak punya nilai bawaan; pengguna wajib memilih.
+Combobox keyakinan tidak punya nilai bawaan; pengguna wajib memilih. Kondisi Normal juga memiliki Combobox keyakinan karena memiliki aturan sendiri.
 
-## 2. Kasus uji wajib (tests/test_inferensi.py)
-Input: Sport (CF_user 1,0), Jarak jauh (0,6), Cepat panas (0,4), dengan aturan A01–A06 di atas.
-- R03 Sintetis: 0,80 → 0,8960 → 0,92096 → 92,10%
-- R02 Semi-sintetis: 0,60 → 0,6960 → 0,76896 → 76,90%
-- Ranking: R03 di atas R02. Spesifikasi: JASO MA2.
+### Struktur JSON
+- `versi` (teks, naik otomatis setiap perubahan admin: 1.0 → 1.1 → …), `metadata` {judul, metode, keterangan: "nilai contoh", catatan}
+- `faktor[]` {id, nama, kategori, tipe_input}
+- `spesifikasi_motor[]` {id_faktor, spesifikasi_jaso[], keterangan}
+- `rekomendasi[]` {id, jenis_oli, spesifikasi_jaso[], kekentalan_sae, interval_penggantian, informasi, keterangan}
+- `aturan[]` {id, kondisi[] (id faktor), operator ("AND" | "OR"), then (id rekomendasi), cf_pakar (0–1), keterangan}
 
-## 3. Alur mesin inferensi
-1. Terima fakta: daftar (id_faktor, cf_user).
-2. Forward chaining: cari semua aturan yang faktornya ada di fakta.
-3. Hitung CF(H,E) tiap aturan.
-4. Kelompokkan per rekomendasi, kombinasikan berurutan.
-5. Urutkan dari CF terbesar.
-6. Kembalikan juga daftar aturan terpakai dan langkah perhitungan (untuk Log Proses / subsistem penjelasan).
+## 3. Mesin inferensi (`inferensi.py`)
+Urutan forward chaining:
+1. Terima fakta (jenis motor + evidence `{id_faktor: cf_user}`) dan bentuk working memory.
+2. Jenis motor → spesifikasi JASO (`tentukan_spesifikasi`).
+3. Cocokkan aturan (`forward_chaining`):
+   - satu kondisi / AND: aktif bila semua kondisi ada; CF(E) = minimum CF user.
+   - OR: aktif bila minimal satu kondisi ada; CF(E) = maksimum CF user kondisi yang ada.
+4. `hitung_cf_aturan`: CF(H,E) = CF(E) × CF(Rule).
+5. `kombinasikan_per_hipotesis`: CFcombine = CF1 + CF2 × (1 − CF1), berurutan sesuai urutan aturan, hanya untuk hipotesis yang sama. Setiap aturan dipakai sekali; aturan ganda (kondisi, operator, THEN sama) ditolak validasi.
+6. `ranking_rekomendasi`: urut CF terbesar (seri → urutan rekomendasi di basis).
+7. `filter_spesifikasi`: pisahkan kandidat layak dan tereliminasi beserta alasannya.
+8. Hipotesis tanpa aturan cocok tidak diberi CF (dicatat "evidence belum cukup"). Jika tidak ada kandidat layak, kesimpulan menyarankan buku manual/teknisi.
+9. `buat_kesimpulan` dan `buat_log_proses` (7 bagian: fakta, spesifikasi, aturan cocok, perhitungan CF, kombinasi CF, filter & ranking, kesimpulan) dari data aktual.
 
-## 4. Antarmuka (Tkinter, jendela 1100×760, ttk.Notebook)
-1. Tab Konsultasi: LabelFrame "Faktor Kondisi Motor" (A. jenis motor Radiobutton; B. intensitas Radiobutton + 1 Combobox; C. kondisi mesin Checkbutton + Combobox per kondisi), LabelFrame "Data Customer" (Nama Customer, No. HP, Merek/Tipe Motor; tanggal otomatis), tombol "Jalankan Konsultasi" dan "Reset Form", LabelFrame "Hasil Konsultasi" berisi tk.Text "Log Proses" dan "Kesimpulan".
-2. Jendela Hasil (tk.Toplevel 560×680): data customer, ranking + persentase + bar, saran (kekentalan, interval ganti: placeholder dari pakar), tombol "Lihat Riwayat" dan "Tutup".
-3. Tab Riwayat Konsultasi: ttk.Treeview (Tanggal, Nama Customer, No. HP, Merek/Tipe, Jenis Motor, Rekomendasi, Keyakinan), tombol "Lihat Detail" dan "Hapus Riwayat". Refresh otomatis setelah konsultasi baru.
-4. Tab Info Oli: tk.Text read-only + Scrollbar (jenis oli, spesifikasi JASO, tips perawatan).
-5. Tab Kelola Pengetahuan: dibuka lewat simpledialog password admin; Notebook dalam (Faktor | Rekomendasi | Aturan CF), Treeview aturan, form Tambah/Ubah/Hapus.
+CF negatif dan penyelesaian konflik evidence belum didefinisikan sehingga ditolak (CF pakar dan CF user wajib 0–1). Pembulatan hanya di tampilan (`format_persen`, 2 desimal dengan koma).
 
-### Tema warna (gelap hitam + cyan), gunakan ttk.Style dengan tema "clam"
-- Latar #0B0F14, panel #111820, input #0D1117, garis #2A3A4C
-- Aksen #22D3EE (tab aktif, tombol utama, judul LabelFrame), teks di atas aksen #04131A
-- Teks utama #E5E7EB, teks sekunder #9CA3AF, tombol hapus #F87171
+`proses_konsultasi(basis, id_jenis_motor, evidence)` mengembalikan dict: `versi_pengetahuan`, `fakta`, `spesifikasi`, `aturan_cocok`, `kombinasi`, `kandidat`, `peringkat`, `tereliminasi`, `tanpa_evidence`, `kesimpulan`, `log_proses`.
 
-## 5. Validasi
-| ID | Validasi | Kondisi | Tindakan |
-|---|---|---|---|
-| V01 | Jenis motor | belum dipilih | messagebox peringatan |
-| V02 | Intensitas | belum dipilih | messagebox |
-| V03 | Keyakinan intensitas | belum dipilih | messagebox |
-| V04 | Kondisi mesin | tidak ada yang dicentang | tombol Jalankan Konsultasi disabled |
-| V05 | Normal eksklusif | Normal dicentang | kondisi lain disabled |
-| V06 | Gejala dipilih | salah satu gejala dicentang | Normal disabled |
-| V07 | Keyakinan kondisi | belum dipilih | messagebox |
-| V08 | CF pakar | di luar 0–1 | tolak input |
-| V09 | Relasi aturan | ID faktor/rekomendasi tidak ada | tolak perubahan |
-| V10 | Nama customer | kosong | messagebox |
+## 4. Kasus uji wajib (`tests/test_inferensi.py`)
+Input: Sport (spesifikasi), Jarak jauh (0,6), Cepat panas (0,4).
+- Sintetis: A03 0,6 × 0,8 = 0,48; A04 0,4 × 0,6 = 0,24; 0,48 + 0,24 × (1 − 0,48) = **0,6048 → 60,48%**
+- Semi-sintetis: A01 0,24; A02 0,24; 0,24 + 0,24 × (1 − 0,24) = **0,4224 → 42,24%**
+- Mineral: tidak ada aturan cocok → tidak diberi CF.
+- Ranking: Sintetis, Semi-sintetis. Spesifikasi: JASO MA atau JASO MA2. Tidak ada yang tereliminasi.
 
-## 6. Struktur riwayat_konsultasi.json
-Daftar objek: id_konsultasi, tanggal, customer {nama, no_hp, merek_tipe}, input {jenis_motor, intensitas, kondisi_mesin[]}, hasil[] (seluruh ranking: rekomendasi, spesifikasi, cf_akhir, persentase), aturan_terpakai[] (id, cf_pakar, cf_user, cf_hasil), versi_pengetahuan.
-Semua angka hasil harus berasal dari mesin inferensi, bukan ditulis manual.
+Catatan: angka 92,10% / 76,90% pada draf BAB 5 lama berasal dari aturan Sport→oli yang sekarang dilarang; laporan perlu disesuaikan.
 
-## 7. Struktur basis_pengetahuan.json
-Objek dengan kunci:
-- `metadata` {judul, metode, versi, keterangan: "nilai contoh", catatan}
-- `faktor[]` {id, nama, kategori (jenis_motor | intensitas | kondisi_mesin), tipe_input (single | exclusive | multi)}
-- `rekomendasi[]` {id, nama}
-- `spesifikasi[]` {id_faktor, jenis_motor, spesifikasi} — pemetaan jenis motor → JASO
-- `aturan[]` {id, id_faktor, id_rekomendasi, cf_pakar, keterangan} — A01–A06 = ilustrasi BAB 5; A07 dst. = nilai contoh. Aturan contoh sengaja tidak menyentuh pasangan F03/F05/F10 → R02/R03 agar kasus uji wajib tetap menghasilkan 92,10% dan 76,90% dengan basis lengkap.
-- `skala_keyakinan[]` {label, nilai}
+## 5. Antarmuka (`app_tkinter.py`, jendela 1100×760, ttk.Notebook, tema clam)
+1. **Konsultasi** — banner; LabelFrame "Faktor Kondisi Motor" (A. jenis motor Radiobutton, CF 1,0; B. intensitas Radiobutton + 1 Combobox; C. kondisi mesin Checkbutton, Combobox muncul hanya saat dicentang, Normal eksklusif); LabelFrame "Data Customer" (Nama, No. HP, Merek/Tipe; tanggal otomatis dari jam komputer); tombol "Jalankan Konsultasi" dan "Reset Form"; LabelFrame "Hasil Konsultasi" (Log Proses + Kesimpulan, read-only).
+2. **Jendela Hasil** (Toplevel 560×680) — data customer, ranking kandidat layak + persentase + ttk.Progressbar, kandidat tidak layak beserta alasan, saran (JASO, SAE, interval, tips), tombol "Lihat Riwayat" dan "Tutup".
+3. **Riwayat Konsultasi** — Treeview (Tanggal, Nama Customer, No. HP, Merek/Tipe, Jenis Motor, Rekomendasi, Keyakinan), terbaru di atas, "Lihat Detail" (snapshot lengkap + log), "Hapus Riwayat" (konfirmasi, hanya record terpilih).
+4. **Info Oli** — jenis oli, JASO MA/MA1/MA2/MB, SAE J300, tips perawatan, catatan CF.
+5. **Kelola Pengetahuan** — terkunci; password diminta saat tab dibuka (pertama kali: buat password). Subtab Faktor | Rekomendasi | Aturan CF dengan Tambah/Ubah/Hapus/Bersihkan, tombol Ganti Password dan Kunci Halaman. Setiap operasi memeriksa `App.pastikan_admin()`, menerapkan perubahan pada salinan basis, memvalidasi seluruh basis, lalu menyimpan dan menaikkan versi.
 
-## 8. Antarmuka mesin inferensi (inferensi.py)
-`jalankan_inferensi(basis, fakta)`; `fakta` = dict {id_faktor: cf_user} atau daftar pasangan. Mengembalikan dict:
-`hasil[]` (id_rekomendasi, nama, spesifikasi, cf_akhir, persentase — belum dibulatkan), `spesifikasi`, `aturan_terpakai[]` (id, id_faktor, id_rekomendasi, cf_pakar, cf_user, cf_hasil), `langkah[]` (teks Log Proses).
-Fungsi bantu: `hitung_cf_he`, `kombinasi_cf`, `format_persen` (contoh "92,10%"), `format_angka`, `tentukan_spesifikasi`, `validasi_cf`. CF/faktor tidak valid → `ValueError`.
+Warna: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7EB, MUTED #9CA3AF, DANGER #F87171, DARK_TEXT #04131A, garis #2A3A4C (semua di `config.py`).
+
+## 6. Validasi (`validasi.py`)
+| ID | Validasi | Aturan |
+|---|---|---|
+| V01 | Nama Customer | wajib, ≥ 2 karakter setelah trim, harus mengandung huruf; hanya huruf, spasi, titik, apostrof, tanda hubung |
+| V02 | No. HP | wajib; format 08…, 628…, +628… (spasi/tanda hubung pemisah diabaikan); 10–13 digit dalam format 08; dinormalisasi ke 08…; hanya cek format, bukan status aktif |
+| V03 | Merek/Tipe Motor | wajib, tidak boleh hanya spasi, disimpan setelah trim |
+| V04 | Jenis motor | wajib dipilih |
+| V05 | Intensitas + keyakinan | wajib dipilih |
+| V06 | Kondisi mesin | minimal satu; setiap kondisi wajib punya keyakinan |
+| V07 | Normal eksklusif | Normal tidak boleh bersama kondisi lain (UI otomatis melepas, validasi tetap memeriksa) |
+| V08 | CF pakar | angka 0–1 (koma atau titik) |
+| V09 | Relasi aturan | IF hanya faktor intensitas/kondisi yang ada; THEN rekomendasi yang ada; ID unik; tidak ada aturan ganda; AND yang mustahil terpenuhi ditolak (dua intensitas, atau Normal + kondisi lain) |
+| V10 | Faktor/rekomendasi | ID unik; jenis motor wajib punya JASO; kode JASO ∈ {MA, MA1, MA2, MB}; faktor/rekomendasi yang masih dipakai aturan tidak boleh dihapus |
+
+## 7. Penyimpanan (`data_manager.py`)
+- UTF-8, penulisan atomik (file sementara + `os.replace`).
+- File riwayat belum ada → dibuat `{"riwayat": []}`. JSON rusak/struktur salah → `DataError`, file tidak ditimpa.
+- `riwayat_konsultasi.json`: `{"riwayat": [record]}`; record = `id` (KNS-YYYYMMDD-NNN), `tanggal`, `customer` {nama, no_hp, merek_tipe_motor}, `input` {jenis_motor, id_jenis_motor, cf_jenis_motor, intensitas[], kondisi_mesin[] ({id, nilai, cf_user})}, `hasil` {spesifikasi, peringkat[], tereliminasi[], tanpa_evidence[], saran}, `penjelasan` {aturan_cocok[], log_proses, kesimpulan}, `versi_pengetahuan`. Riwayat adalah snapshot dan tidak dihitung ulang.
+- `admin_config.json`: `{"password": {algoritma: "pbkdf2_sha256", iterasi, salt, hash}}` (salt acak 16 byte, 200.000 iterasi).
+- `riwayat_konsultasi.json` dan `admin_config.json` tidak dimasukkan ke git (berisi data customer/hash).

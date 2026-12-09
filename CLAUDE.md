@@ -1,4 +1,4 @@
-# CLAUDE.md — Sistem Pakar Pemilihan Oli Sepeda Motor (Certainty Factor)
+# CLAUDE.md — Sistem Pakar Rekomendasi Oli Sepeda Motor (Certainty Factor)
 
 Panduan untuk Claude Code saat bekerja di repository ini. Baca juga `docs/SPESIFIKASI.md` sebelum menulis kode.
 
@@ -13,15 +13,25 @@ Panduan untuk Claude Code saat bekerja di repository ini. Baca juga `docs/SPESIF
 
 ## Struktur proyek
 ```
-app_tkinter.py            # GUI + application layer (validasi, alur, navigasi tab)
-inferensi.py              # mesin inferensi: forward chaining + Certainty Factor (tanpa import tkinter)
-penyimpanan.py            # baca/tulis & validasi JSON
-data/basis_pengetahuan.json
-data/riwayat_konsultasi.json
-tests/test_inferensi.py   # unittest untuk perhitungan CF
+main.py                   # entry point: cek dependensi, siapkan data, jalankan App
+app_tkinter.py            # GUI + controller (App, tab-tab, jendela hasil)
+inferensi.py              # mesin inferensi: forward chaining + Certainty Factor
+data_manager.py           # baca/tulis JSON atomik, riwayat, versi basis, hash password admin
+validasi.py               # validasi customer, faktor konsultasi, dan basis pengetahuan
+config.py                 # warna, ukuran, font, padding, skala keyakinan, path file
+data/knowledge_base.json  # basis pengetahuan (versi naik setiap perubahan admin)
+data/riwayat_konsultasi.json, data/admin_config.json  # dibuat saat runtime, tidak di-commit
+assets/icon.png
+tests/                    # unittest: inferensi, validasi, data_manager
 docs/SPESIFIKASI.md       # spesifikasi lengkap
 ```
-Pisahkan logika dari tampilan: `inferensi.py` dan `penyimpanan.py` tidak boleh mengimpor tkinter.
+Pisahkan logika dari tampilan: hanya `app_tkinter.py` dan `main.py` yang boleh mengimpor tkinter.
+
+## Metodologi (jangan diubah tanpa persetujuan)
+- Jenis motor hanya menentukan spesifikasi JASO (Matic → MB, Bebek/Sport → MA atau MA2), bukan evidence CF.
+- Intensitas dan kondisi mesin = evidence untuk hipotesis Oli Mineral / Semi-sintetis / Sintetis.
+- CF = peringkat; filter spesifikasi JASO = kelayakan kandidat akhir.
+- Aturan dengan kondisi jenis motor ditolak validasi.
 
 ## Rumus CF (jangan diubah)
 - CF(H,E) = CF_pakar × CF_user
@@ -30,12 +40,12 @@ Pisahkan logika dari tampilan: `inferensi.py` dan `penyimpanan.py` tidak boleh m
 - Pembulatan hanya di tahap tampilan, bukan di tengah perhitungan.
 
 ## Cara menjalankan
-- Aplikasi: `python app_tkinter.py`
+- Aplikasi: `python main.py` (atau `python app_tkinter.py`)
 - Tes: `python -m unittest discover -s tests -v`
-- Lingkungan cloud tidak punya layar: jangan menjalankan GUI di sana, cukup jalankan tes dan `python -c "import app_tkinter"` jika perlu cek sintaks.
+- Lingkungan cloud tidak punya layar dan Python bawaannya tanpa tkinter. Untuk uji GUI di sana gunakan `xvfb-run` dengan interpreter yang memiliki tkinter (mis. `python3.12` setelah `apt-get install python3-tk`), dan jalankan pada salinan folder agar file data asli tidak berubah.
 
 ## Konvensi
 - Komentar, docstring, label UI, dan pesan error dalam bahasa Indonesia.
-- Nilai CF pakar di JSON masih CONTOH (belum hasil wawancara mekanik). Beri `"keterangan": "nilai contoh"` di metadata; jangan dianggap data final.
+- Nilai CF pakar, `spesifikasi_jaso` tiap jenis oli, serta SAE/interval di JSON masih CONTOH (belum hasil wawancara mekanik). Beri `"keterangan": "nilai contoh"` di metadata; jangan dianggap data final.
 - Setiap perubahan pada rumus atau struktur JSON harus diikuti pembaruan tes dan `docs/SPESIFIKASI.md`.
 - Commit kecil dengan pesan berbahasa Indonesia yang jelas.
