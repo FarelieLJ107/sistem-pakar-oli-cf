@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "judul": "Basis Pengetahuan Sistem Pakar Pemilihan Oli Sepeda Motor",
+    "metode": "Certainty Factor",
+    "versi": "0.1",
+    "keterangan": "nilai contoh",
+    "catatan": "Nilai CF pakar, pasangan faktor-rekomendasi, dan pemetaan spesifikasi masih contoh dan belum hasil wawancara mekanik (pakar). Aturan A01-A06 adalah ilustrasi BAB 5 laporan."
+  },
+  "faktor": [
+    {"id": "F01", "nama": "Bebek", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F02", "nama": "Matic", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F03", "nama": "Sport", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F04", "nama": "Harian", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F05", "nama": "Jarak jauh", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F06", "nama": "Balap", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F07", "nama": "Normal", "kategori": "kondisi_mesin", "tipe_input": "exclusive"},
+    {"id": "F08", "nama": "Boros oli", "kategori": "kondisi_mesin", "tipe_input": "multi"},
+    {"id": "F09", "nama": "Suara kasar", "kategori": "kondisi_mesin", "tipe_input": "multi"},
+    {"id": "F10", "nama": "Cepat panas", "kategori": "kondisi_mesin", "tipe_input": "multi"}
+  ],
+  "rekomendasi": [
+    {"id": "R01", "nama": "Oli Mineral"},
+    {"id": "R02", "nama": "Oli Semi-sintetis"},
+    {"id": "R03", "nama": "Oli Sintetis"}
+  ],
+  "spesifikasi": [
+    {"id_faktor": "F01", "jenis_motor": "Bebek", "spesifikasi": "JASO MA"},
+    {"id_faktor": "F02", "jenis_motor": "Matic", "spesifikasi": "JASO MB"},
+    {"id_faktor": "F03", "jenis_motor": "Sport", "spesifikasi": "JASO MA2"}
+  ],
+  "aturan": [
+    {"id": "A01", "id_faktor": "F03", "id_rekomendasi": "R02", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A02", "id_faktor": "F05", "id_rekomendasi": "R02", "cf_pakar": 0.4, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A03", "id_faktor": "F10", "id_rekomendasi": "R02", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A04", "id_faktor": "F03", "id_rekomendasi": "R03", "cf_pakar": 0.8, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A05", "id_faktor": "F05", "id_rekomendasi": "R03", "cf_pakar": 0.8, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A06", "id_faktor": "F10", "id_rekomendasi": "R03", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A07", "id_faktor": "F01", "id_rekomendasi": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A08", "id_faktor": "F01", "id_rekomendasi": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A09", "id_faktor": "F02", "id_rekomendasi": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A10", "id_faktor": "F02", "id_rekomendasi": "R02", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A11", "id_faktor": "F04", "id_rekomendasi": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A12", "id_faktor": "F04", "id_rekomendasi": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A13", "id_faktor": "F06", "id_rekomendasi": "R03", "cf_pakar": 0.9, "keterangan": "nilai contoh"},
+    {"id": "A14", "id_faktor": "F07", "id_rekomendasi": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A15", "id_faktor": "F07", "id_rekomendasi": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A16", "id_faktor": "F08", "id_rekomendasi": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A17", "id_faktor": "F09", "id_rekomendasi": "R02", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A18", "id_faktor": "F09", "id_rekomendasi": "R03", "cf_pakar": 0.4, "keterangan": "nilai contoh"}
+  ],
+  "skala_keyakinan": [
+    {"label": "Sedikit yakin", "nilai": 0.4},
+    {"label": "Cukup yakin", "nilai": 0.6},
+    {"label": "Yakin", "nilai": 0.8},
+    {"label": "Sangat yakin", "nilai": 1.0}
+  ]
+}

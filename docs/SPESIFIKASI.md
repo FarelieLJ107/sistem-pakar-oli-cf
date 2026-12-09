@@ -103,3 +103,17 @@ Input: Sport (CF_user 1,0), Jarak jauh (0,6), Cepat panas (0,4), dengan aturan A
 ## 6. Struktur riwayat_konsultasi.json
 Daftar objek: id_konsultasi, tanggal, customer {nama, no_hp, merek_tipe}, input {jenis_motor, intensitas, kondisi_mesin[]}, hasil[] (seluruh ranking: rekomendasi, spesifikasi, cf_akhir, persentase), aturan_terpakai[] (id, cf_pakar, cf_user, cf_hasil), versi_pengetahuan.
 Semua angka hasil harus berasal dari mesin inferensi, bukan ditulis manual.
+
+## 7. Struktur basis_pengetahuan.json
+Objek dengan kunci:
+- `metadata` {judul, metode, versi, keterangan: "nilai contoh", catatan}
+- `faktor[]` {id, nama, kategori (jenis_motor | intensitas | kondisi_mesin), tipe_input (single | exclusive | multi)}
+- `rekomendasi[]` {id, nama}
+- `spesifikasi[]` {id_faktor, jenis_motor, spesifikasi} — pemetaan jenis motor → JASO
+- `aturan[]` {id, id_faktor, id_rekomendasi, cf_pakar, keterangan} — A01–A06 = ilustrasi BAB 5; A07 dst. = nilai contoh. Aturan contoh sengaja tidak menyentuh pasangan F03/F05/F10 → R02/R03 agar kasus uji wajib tetap menghasilkan 92,10% dan 76,90% dengan basis lengkap.
+- `skala_keyakinan[]` {label, nilai}
+
+## 8. Antarmuka mesin inferensi (inferensi.py)
+`jalankan_inferensi(basis, fakta)`; `fakta` = dict {id_faktor: cf_user} atau daftar pasangan. Mengembalikan dict:
+`hasil[]` (id_rekomendasi, nama, spesifikasi, cf_akhir, persentase — belum dibulatkan), `spesifikasi`, `aturan_terpakai[]` (id, id_faktor, id_rekomendasi, cf_pakar, cf_user, cf_hasil), `langkah[]` (teks Log Proses).
+Fungsi bantu: `hitung_cf_he`, `kombinasi_cf`, `format_persen` (contoh "92,10%"), `format_angka`, `tentukan_spesifikasi`, `validasi_cf`. CF/faktor tidak valid → `ValueError`.
