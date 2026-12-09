@@ -1,6 +1,6 @@
-"""Unit test mesin inferensi Certainty Factor (kasus uji wajib SPESIFIKASI bagian 2)."""
+"""Unit test mesin inferensi forward chaining + Certainty Factor."""
 
-import json
+import copy
 import os
 import sys
 import unittest
@@ -8,136 +8,182 @@ import unittest
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, AKAR)
 
+import data_manager  # noqa: E402
 import inferensi  # noqa: E402
 
-PATH_BASIS = os.path.join(AKAR, "data", "basis_pengetahuan.json")
-
-# Fakta kasus uji wajib: Sport (1,0), Jarak jauh (0,6), Cepat panas (0,4).
-FAKTA_WAJIB = {"F03": 1.0, "F05": 0.6, "F10": 0.4}
+# Kasus uji wajib: Sport (spesifikasi), Jarak jauh (0,6), Cepat panas (0,4).
+MOTOR_WAJIB = "F03"
+EVIDENCE_WAJIB = {"F05": 0.6, "F10": 0.4}
 
 
 def muat_basis():
-    with open(PATH_BASIS, encoding="utf-8") as berkas:
-        return json.load(berkas)
-
-
-def basis_ilustrasi():
-    """Basis pengetahuan berisi aturan A01-A06 saja (ilustrasi BAB 5)."""
-    basis = muat_basis()
-    basis["aturan"] = [a for a in basis["aturan"] if a["id"] in {f"A0{i}" for i in range(1, 7)}]
-    return basis
+    return data_manager.load_knowledge_base()
 
 
 class TestRumusDasar(unittest.TestCase):
-    def test_cf_he(self):
-        self.assertAlmostEqual(inferensi.hitung_cf_he(0.8, 0.6), 0.48)
+    def test_cf_aturan(self):
+        self.assertAlmostEqual(inferensi.hitung_cf_aturan(0.9, 0.8), 0.72)
 
     def test_kombinasi(self):
-        self.assertAlmostEqual(inferensi.kombinasi_cf(0.8, 0.48), 0.896)
+        self.assertAlmostEqual(inferensi.kombinasi_cf(0.72, 0.60), 0.888)
 
     def test_format_persen(self):
         self.assertEqual(inferensi.format_persen(0.92096), "92,10%")
-        self.assertEqual(inferensi.format_persen(0.76896), "76,90%")
-        self.assertEqual(inferensi.format_persen(1.0), "100,00%")
+        self.assertEqual(inferensi.format_persen(0.6048), "60,48%")
+        self.assertEqual(inferensi.format_persen(0.888), "88,80%")
 
-    def test_cf_di_luar_rentang_ditolak(self):
-        with self.assertRaises(ValueError):
-            inferensi.hitung_cf_he(1.2, 0.5)
-        with self.assertRaises(ValueError):
-            inferensi.hitung_cf_he(0.5, -0.1)
+    def test_format_angka(self):
+        self.assertEqual(inferensi.format_angka(0.4224), "0,4224")
+        self.assertEqual(inferensi.format_angka(1.0), "1,0")
+
+    def test_format_jaso(self):
+        self.assertEqual(inferensi.format_jaso(["MB"]), "JASO MB")
+        self.assertEqual(inferensi.format_jaso(["MA", "MA2"]), "JASO MA atau JASO MA2")
+
+    def test_validasi_cf_menolak_nilai_salah(self):
+        for nilai in (-0.1, 1.1, True, "0.5", None):
+            with self.assertRaises(ValueError):
+                inferensi.validasi_cf(nilai)
 
 
-class TestKasusUjiWajib(unittest.TestCase):
+class TestKasusWajib(unittest.TestCase):
     def setUp(self):
-        self.keluaran = inferensi.jalankan_inferensi(basis_ilustrasi(), FAKTA_WAJIB)
-        self.hasil = {h["id_rekomendasi"]: h for h in self.keluaran["hasil"]}
+        self.proses = inferensi.proses_konsultasi(muat_basis(), MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.cf = {p["id_rekomendasi"]: p["cf_akhir"] for p in self.proses["peringkat"]}
 
-    def _langkah_kombinasi(self, id_rek):
-        """Rekonstruksi CF bertahap dari aturan terpakai untuk satu rekomendasi."""
-        tahap = []
-        for aturan in self.keluaran["aturan_terpakai"]:
-            if aturan["id_rekomendasi"] != id_rek:
-                continue
-            if not tahap:
-                tahap.append(aturan["cf_hasil"])
-            else:
-                tahap.append(inferensi.kombinasi_cf(tahap[-1], aturan["cf_hasil"]))
-        return tahap
+    def test_cf_sintetis(self):
+        # A03: 0,6 x 0,8 = 0,48 ; A04: 0,4 x 0,6 = 0,24 ; 0,48 + 0,24 x 0,52 = 0,6048
+        self.assertAlmostEqual(self.cf["R03"], 0.6048)
+        self.assertEqual(inferensi.format_persen(self.cf["R03"]), "60,48%")
 
-    def test_r03_sintetis(self):
-        tahap = self._langkah_kombinasi("R03")
-        for aktual, harapan in zip(tahap, [0.80, 0.8960, 0.92096]):
-            self.assertAlmostEqual(aktual, harapan, places=10)
-        self.assertEqual(len(tahap), 3)
-        self.assertAlmostEqual(self.hasil["R03"]["cf_akhir"], 0.92096, places=10)
-        self.assertEqual(inferensi.format_persen(self.hasil["R03"]["cf_akhir"]), "92,10%")
+    def test_cf_semi_sintetis(self):
+        # A01: 0,6 x 0,4 = 0,24 ; A02: 0,4 x 0,6 = 0,24 ; 0,24 + 0,24 x 0,76 = 0,4224
+        self.assertAlmostEqual(self.cf["R02"], 0.4224)
+        self.assertEqual(inferensi.format_persen(self.cf["R02"]), "42,24%")
 
-    def test_r02_semi_sintetis(self):
-        tahap = self._langkah_kombinasi("R02")
-        for aktual, harapan in zip(tahap, [0.60, 0.6960, 0.76896]):
-            self.assertAlmostEqual(aktual, harapan, places=10)
-        self.assertEqual(len(tahap), 3)
-        self.assertAlmostEqual(self.hasil["R02"]["cf_akhir"], 0.76896, places=10)
-        self.assertEqual(inferensi.format_persen(self.hasil["R02"]["cf_akhir"]), "76,90%")
+    def test_tanpa_pembulatan_di_tengah(self):
+        cf1 = 0.6 * 0.8
+        cf2 = 0.4 * 0.6
+        self.assertEqual(self.cf["R03"], cf1 + cf2 * (1 - cf1))
 
     def test_ranking(self):
-        urutan = [h["id_rekomendasi"] for h in self.keluaran["hasil"]]
+        urutan = [p["id_rekomendasi"] for p in self.proses["peringkat"]]
         self.assertEqual(urutan, ["R03", "R02"])
+        self.assertEqual([p["peringkat"] for p in self.proses["peringkat"]], [1, 2])
+
+    def test_mineral_tanpa_evidence_tidak_diberi_cf(self):
+        self.assertNotIn("R01", self.cf)
+        self.assertIn("Oli Mineral", self.proses["tanpa_evidence"])
 
     def test_spesifikasi_sport(self):
-        self.assertEqual(self.keluaran["spesifikasi"], "JASO MA2")
-        self.assertEqual(self.keluaran["hasil"][0]["spesifikasi"], "JASO MA2")
+        self.assertEqual(self.proses["spesifikasi"]["dibutuhkan"], ["MA", "MA2"])
+        self.assertEqual(self.proses["tereliminasi"], [])
 
-    def test_aturan_terpakai(self):
-        ids = [a["id"] for a in self.keluaran["aturan_terpakai"]]
-        self.assertEqual(ids, ["A01", "A02", "A03", "A04", "A05", "A06"])
-        a05 = next(a for a in self.keluaran["aturan_terpakai"] if a["id"] == "A05")
-        self.assertEqual(a05["cf_pakar"], 0.8)
-        self.assertEqual(a05["cf_user"], 0.6)
-        self.assertAlmostEqual(a05["cf_hasil"], 0.48)
+    def test_aturan_cocok_sekali_masing_masing(self):
+        ids = [a["id"] for a in self.proses["aturan_cocok"]]
+        self.assertEqual(ids, ["A01", "A02", "A03", "A04"])
 
-    def test_langkah_penjelasan_tersedia(self):
-        teks = "\n".join(self.keluaran["langkah"])
-        self.assertIn("A04", teks)
-        self.assertIn("Oli Sintetis JASO MA2 - 92,10%", teks)
-
-    def test_basis_lengkap_memberi_hasil_sama(self):
-        """Aturan contoh tambahan tidak boleh mengubah hasil kasus uji wajib."""
-        keluaran = inferensi.jalankan_inferensi(muat_basis(), FAKTA_WAJIB)
-        hasil = {h["id_rekomendasi"]: h["cf_akhir"] for h in keluaran["hasil"]}
-        self.assertAlmostEqual(hasil["R03"], 0.92096, places=10)
-        self.assertAlmostEqual(hasil["R02"], 0.76896, places=10)
-        self.assertEqual(keluaran["hasil"][0]["id_rekomendasi"], "R03")
+    def test_log_tujuh_bagian_dari_data_aktual(self):
+        log = self.proses["log_proses"]
+        for judul in ("[1] FAKTA YANG DIKETAHUI", "[2] SPESIFIKASI MOTOR",
+                      "[3] ATURAN YANG COCOK", "[4] PERHITUNGAN CF", "[5] KOMBINASI CF",
+                      "[6] FILTER DAN RANKING", "[7] KESIMPULAN"):
+            self.assertIn(judul, log)
+        self.assertIn("0,48 + 0,24 x (1 - 0,48) = 0,6048", log)
+        self.assertIn("60,48%", log)
 
 
-class TestValidasiInferensi(unittest.TestCase):
-    def test_faktor_tidak_dikenal(self):
-        with self.assertRaises(ValueError):
-            inferensi.jalankan_inferensi(muat_basis(), {"F99": 1.0})
-
-    def test_tanpa_aturan_terpicu(self):
-        basis = basis_ilustrasi()
-        keluaran = inferensi.jalankan_inferensi(basis, {"F01": 1.0})
-        self.assertEqual(keluaran["hasil"], [])
-        self.assertEqual(keluaran["spesifikasi"], "JASO MA")
-
-    def test_fakta_berupa_daftar_pasangan(self):
-        keluaran = inferensi.jalankan_inferensi(basis_ilustrasi(), list(FAKTA_WAJIB.items()))
-        self.assertAlmostEqual(keluaran["hasil"][0]["cf_akhir"], 0.92096, places=10)
-
-
-class TestBasisPengetahuan(unittest.TestCase):
-    def test_metadata_nilai_contoh(self):
-        self.assertEqual(muat_basis()["metadata"]["keterangan"], "nilai contoh")
-
-    def test_relasi_dan_rentang_aturan(self):
+class TestPemisahanJenisMotor(unittest.TestCase):
+    def test_jenis_motor_tidak_mempengaruhi_cf(self):
         basis = muat_basis()
-        id_faktor = {f["id"] for f in basis["faktor"]}
-        id_rek = {r["id"] for r in basis["rekomendasi"]}
-        for aturan in basis["aturan"]:
-            self.assertIn(aturan["id_faktor"], id_faktor, aturan["id"])
-            self.assertIn(aturan["id_rekomendasi"], id_rek, aturan["id"])
-            self.assertTrue(0 <= aturan["cf_pakar"] <= 1, aturan["id"])
+        hasil = {}
+        for motor in ("F01", "F02", "F03"):
+            proses = inferensi.proses_konsultasi(basis, motor, EVIDENCE_WAJIB)
+            hasil[motor] = [(p["id_rekomendasi"], p["cf_akhir"]) for p in proses["kandidat"]]
+        self.assertEqual(hasil["F01"], hasil["F02"])
+        self.assertEqual(hasil["F02"], hasil["F03"])
+
+    def test_matic_butuh_jaso_mb(self):
+        proses = inferensi.proses_konsultasi(muat_basis(), "F02", {"F04": 0.8, "F07": 1.0})
+        self.assertEqual(proses["spesifikasi"]["dibutuhkan"], ["MB"])
+        self.assertEqual(proses["spesifikasi"]["teks"], "JASO MB")
+
+    def test_jenis_motor_sebagai_evidence_ditolak(self):
+        with self.assertRaises(ValueError):
+            inferensi.proses_konsultasi(muat_basis(), "F03", {"F03": 1.0, "F05": 0.6})
+
+    def test_id_jenis_motor_salah_ditolak(self):
+        with self.assertRaises(ValueError):
+            inferensi.proses_konsultasi(muat_basis(), "F05", {"F10": 0.6})
+
+
+class TestFilterSpesifikasi(unittest.TestCase):
+    def test_kandidat_tidak_memenuhi_jaso_dieliminasi(self):
+        basis = muat_basis()
+        basis["rekomendasi"][0]["spesifikasi_jaso"] = ["MA", "MA2"]  # Mineral tanpa MB
+        proses = inferensi.proses_konsultasi(basis, "F02", {"F04": 1.0, "F08": 0.8})
+        layak = [p["id_rekomendasi"] for p in proses["peringkat"]]
+        tereliminasi = [t["id_rekomendasi"] for t in proses["tereliminasi"]]
+        self.assertNotIn("R01", layak)
+        self.assertEqual(tereliminasi, ["R01"])
+        self.assertIn("JASO MB", proses["tereliminasi"][0]["alasan"])
+        self.assertEqual(proses["peringkat"][0]["peringkat"], 1)
+        self.assertIn("Kandidat tidak memenuhi spesifikasi", proses["log_proses"])
+
+    def test_tidak_ada_kandidat_layak(self):
+        basis = muat_basis()
+        for r in basis["rekomendasi"]:
+            r["spesifikasi_jaso"] = ["MA"]
+        proses = inferensi.proses_konsultasi(basis, "F02", {"F04": 1.0, "F07": 1.0})
+        self.assertEqual(proses["peringkat"], [])
+        self.assertIn("belum dapat memberikan rekomendasi", proses["kesimpulan"])
+        self.assertIn("buku manual", proses["kesimpulan"])
+
+
+class TestTanpaAturanCocok(unittest.TestCase):
+    def test_tidak_ada_rekomendasi_palsu(self):
+        basis = muat_basis()
+        basis["aturan"] = [a for a in basis["aturan"] if "F06" not in a["kondisi"]]
+        proses = inferensi.proses_konsultasi(basis, "F03", {"F06": 1.0})
+        self.assertEqual(proses["aturan_cocok"], [])
+        self.assertEqual(proses["peringkat"], [])
+        self.assertEqual(len(proses["tanpa_evidence"]), 3)
+        self.assertIn("belum dapat memberikan rekomendasi", proses["kesimpulan"])
+
+
+class TestPremisMajemuk(unittest.TestCase):
+    def basis_dengan(self, aturan):
+        basis = muat_basis()
+        basis["aturan"] = [aturan]
+        return basis
+
+    def test_and_memakai_minimum(self):
+        basis = self.basis_dengan({"id": "X1", "kondisi": ["F05", "F10"], "operator": "AND",
+                                   "then": "R01", "cf_pakar": 0.5})
+        proses = inferensi.proses_konsultasi(basis, "F01", {"F05": 0.6, "F10": 0.4})
+        self.assertAlmostEqual(proses["aturan_cocok"][0]["cf_user"], 0.4)
+        self.assertAlmostEqual(proses["peringkat"][0]["cf_akhir"], 0.2)
+        self.assertIn("CF(E) = min(", proses["log_proses"])
+
+    def test_and_tidak_aktif_jika_satu_kondisi_hilang(self):
+        basis = self.basis_dengan({"id": "X1", "kondisi": ["F05", "F10"], "operator": "AND",
+                                   "then": "R01", "cf_pakar": 0.5})
+        proses = inferensi.proses_konsultasi(basis, "F01", {"F05": 0.6, "F08": 0.4})
+        self.assertEqual(proses["aturan_cocok"], [])
+
+    def test_or_memakai_maksimum_kondisi_yang_ada(self):
+        basis = self.basis_dengan({"id": "X1", "kondisi": ["F08", "F09", "F10"],
+                                   "operator": "OR", "then": "R03", "cf_pakar": 0.5})
+        proses = inferensi.proses_konsultasi(basis, "F01",
+                                             {"F04": 1.0, "F08": 0.4, "F10": 0.8})
+        self.assertAlmostEqual(proses["aturan_cocok"][0]["cf_user"], 0.8)
+        self.assertAlmostEqual(proses["peringkat"][0]["cf_akhir"], 0.4)
+
+    def test_basis_tidak_diubah_oleh_inferensi(self):
+        basis = muat_basis()
+        salinan = copy.deepcopy(basis)
+        inferensi.proses_konsultasi(basis, MOTOR_WAJIB, EVIDENCE_WAJIB)
+        self.assertEqual(basis, salinan)
 
 
 if __name__ == "__main__":

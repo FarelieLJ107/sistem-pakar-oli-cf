@@ -1,0 +1,69 @@
+{
+  "versi": "1.0",
+  "metadata": {
+    "judul": "Basis Pengetahuan Sistem Pakar Rekomendasi Oli Sepeda Motor",
+    "metode": "Forward Chaining + Certainty Factor",
+    "keterangan": "nilai contoh",
+    "catatan": "Nilai CF pakar, pasangan faktor-rekomendasi, spesifikasi_jaso tiap jenis oli, serta saran SAE dan interval masih contoh dan belum diverifikasi pakar (mekanik). Jenis motor hanya menentukan spesifikasi JASO dan tidak menjadi evidence CF."
+  },
+  "faktor": [
+    {"id": "F01", "nama": "Bebek", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F02", "nama": "Matic", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F03", "nama": "Sport", "kategori": "jenis_motor", "tipe_input": "single"},
+    {"id": "F04", "nama": "Harian", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F05", "nama": "Jarak jauh", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F06", "nama": "Balap", "kategori": "intensitas", "tipe_input": "single"},
+    {"id": "F07", "nama": "Normal", "kategori": "kondisi_mesin", "tipe_input": "exclusive"},
+    {"id": "F08", "nama": "Boros oli", "kategori": "kondisi_mesin", "tipe_input": "multi"},
+    {"id": "F09", "nama": "Suara kasar", "kategori": "kondisi_mesin", "tipe_input": "multi"},
+    {"id": "F10", "nama": "Cepat panas", "kategori": "kondisi_mesin", "tipe_input": "multi"}
+  ],
+  "spesifikasi_motor": [
+    {"id_faktor": "F01", "spesifikasi_jaso": ["MA", "MA2"], "keterangan": "aturan awal; tetap ikuti rekomendasi pabrikan"},
+    {"id_faktor": "F02", "spesifikasi_jaso": ["MB"], "keterangan": "aturan awal; tetap ikuti rekomendasi pabrikan"},
+    {"id_faktor": "F03", "spesifikasi_jaso": ["MA", "MA2"], "keterangan": "aturan awal; tetap ikuti rekomendasi pabrikan"}
+  ],
+  "rekomendasi": [
+    {
+      "id": "R01",
+      "jenis_oli": "Oli Mineral",
+      "spesifikasi_jaso": ["MA", "MA2", "MB"],
+      "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "informasi": "Oli dengan bahan dasar minyak bumi hasil penyulingan.",
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+    },
+    {
+      "id": "R02",
+      "jenis_oli": "Oli Semi-sintetis",
+      "spesifikasi_jaso": ["MA", "MA2", "MB"],
+      "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "informasi": "Oli dengan campuran bahan dasar mineral dan sintetis.",
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+    },
+    {
+      "id": "R03",
+      "jenis_oli": "Oli Sintetis",
+      "spesifikasi_jaso": ["MA", "MA2", "MB"],
+      "kekentalan_sae": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "interval_penggantian": "Ikuti buku manual kendaraan (belum diisi pakar)",
+      "informasi": "Oli dengan bahan dasar hasil proses sintesis atau rekayasa kimia.",
+      "keterangan": "nilai contoh, belum diverifikasi pakar; JASO ditentukan oleh produk, bukan jenis bahan dasar"
+    }
+  ],
+  "aturan": [
+    {"id": "A01", "kondisi": ["F05"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A02", "kondisi": ["F10"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A03", "kondisi": ["F05"], "operator": "AND", "then": "R03", "cf_pakar": 0.8, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A04", "kondisi": ["F10"], "operator": "AND", "then": "R03", "cf_pakar": 0.6, "keterangan": "ilustrasi BAB 5"},
+    {"id": "A05", "kondisi": ["F04"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A06", "kondisi": ["F04"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A07", "kondisi": ["F06"], "operator": "AND", "then": "R03", "cf_pakar": 0.9, "keterangan": "nilai contoh"},
+    {"id": "A08", "kondisi": ["F07"], "operator": "AND", "then": "R01", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A09", "kondisi": ["F07"], "operator": "AND", "then": "R02", "cf_pakar": 0.4, "keterangan": "nilai contoh"},
+    {"id": "A10", "kondisi": ["F08"], "operator": "AND", "then": "R01", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A11", "kondisi": ["F09"], "operator": "AND", "then": "R02", "cf_pakar": 0.6, "keterangan": "nilai contoh"},
+    {"id": "A12", "kondisi": ["F09"], "operator": "AND", "then": "R03", "cf_pakar": 0.4, "keterangan": "nilai contoh"}
+  ]
+}
