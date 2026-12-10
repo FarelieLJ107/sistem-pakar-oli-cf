@@ -59,6 +59,16 @@ Seluruh langkah perhitungan tampil di Log Proses dan disimpan sebagai snapshot d
 4. Subtab **Aturan CF**: aturan `IF … THEN … CF_pakar = …`. CF pakar harus 0–1, ID harus unik, faktor dan rekomendasi harus terdaftar, dan jenis motor tidak boleh menjadi kondisi IF.
 5. Ubah **Status validasi** menjadi "tervalidasi" hanya setelah nilai dikonfirmasi pakar (mekanik). Setiap penyimpanan divalidasi lalu menaikkan versi basis (1.0 → 1.1 → …).
 
+### Mengganti atau mereset password admin
+- **Masih ingat password:** buka tab Kelola Pengetahuan, masukkan password, lalu klik **Ganti Password**.
+- **Lupa password (reset):**
+  1. Tutup aplikasi.
+  2. Hapus file `data/admin_config.json` di folder aplikasi (di Windows lewat File Explorer, atau `del data\admin_config.json` dari Command Prompt di folder aplikasi).
+  3. Jalankan lagi `python main.py` dan buka tab **Kelola Pengetahuan**. Aplikasi akan menampilkan "Password admin belum dibuat. Buat password sekarang?"; klik **Yes** lalu buat password baru (minimal 6 karakter, diketik dua kali).
+- Reset hanya menghapus password. Basis pengetahuan (`data/knowledge_base.json`) dan riwayat konsultasi (`data/riwayat_konsultasi.json`) tidak berubah.
+- Cara yang sama dipakai bila aplikasi melaporkan `admin_config.json` rusak.
+- Karena password bisa direset oleh siapa pun yang dapat mengakses folder aplikasi, perlindungan ini hanya di tingkat aplikasi (sesuai untuk prototype desktop satu komputer).
+
 ## Batasan sistem
 - Nilai CF pakar, pasangan evidence–jenis oli, `spesifikasi_jaso` tiap jenis oli, serta saran SAE dan interval masih **nilai contoh** dan berstatus "belum divalidasi". Aplikasi menampilkan peringatan pada setiap hasil yang memakai data tersebut.
 - Nilai CF adalah tingkat keyakinan berdasarkan basis pengetahuan, bukan probabilitas, bukan ukuran kualitas oli, dan bukan jaminan kecocokan produk.
