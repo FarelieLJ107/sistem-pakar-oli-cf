@@ -66,6 +66,15 @@ Seluruh langkah perhitungan tampil di Log Proses dan disimpan sebagai snapshot d
 - Evidence negatif atau saling bertentangan belum didukung karena belum ada rumusan yang divalidasi pakar.
 - Validasi nomor HP hanya memeriksa format, bukan apakah nomor aktif.
 
+## Saran pengembangan
+Belum diimplementasikan; dicatat untuk pengembangan berikutnya.
+
+**Katalog produk oli sebagai penyaring akhir (tanpa CF).** Saat ini sistem berhenti pada jenis oli (Mineral, Semi-sintetis, Sintetis). Pengembangan berikutnya dapat menambahkan daftar produk oli, sehingga setelah CF menentukan jenis oli, sistem menampilkan contoh produk yang sesuai:
+- Data tiap produk: merek, nama produk, jenis bahan dasar, spesifikasi JASO, dan kekentalan SAE, diambil dari kemasan atau situs resmi produsen.
+- Produk dipilih bila jenis bahan dasarnya sama dengan hasil CF dan JASO-nya memenuhi kebutuhan motor. Pemeriksaan JASO per produk ini sekaligus menggantikan `spesifikasi_jaso` per jenis oli yang saat ini masih nilai contoh.
+- Merek tidak dijadikan hipotesis CF dan tidak diberi skor, karena bobot keyakinan antarmerek sulit divalidasi secara objektif dan dapat terbaca sebagai promosi. Produk ditampilkan urut abjad dengan catatan bahwa daftar tersebut bukan rekomendasi merek dan pengguna tetap mengikuti buku manual kendaraan.
+- Perubahan yang dibutuhkan: bagian `produk` di `knowledge_base.json`, subtab Produk di Kelola Pengetahuan, dan bagian contoh produk di jendela hasil. Rumus dan perhitungan CF tidak berubah.
+
 ## Dokumen
 - Spesifikasi: [docs/SPESIFIKASI.md](docs/SPESIFIKASI.md)
 - Audit terhadap master prompt: [docs/AUDIT.md](docs/AUDIT.md)

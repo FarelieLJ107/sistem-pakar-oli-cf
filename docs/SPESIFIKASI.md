@@ -149,3 +149,10 @@ Warna utama: BG #0B0F14, PANEL #111820, INPUT #0D1117, CYAN #22D3EE, TEXT #E5E7E
 - `riwayat_konsultasi.json`: `{"riwayat": [record]}`; record = `id` (KNS-YYYYMMDD-NNN), `tanggal`, `customer` {nama, no_hp, merek_tipe_motor}, `input` {jenis_motor, id_jenis_motor, cf_jenis_motor, intensitas {id, nilai, cf_user}, kondisi_mesin[] ({id, nilai, cf_user})}, `hasil` {spesifikasi, peringkat[], tereliminasi[], tanpa_evidence[], saran, peringatan_validasi[]}, `penjelasan` {aturan_cocok[], log_proses, kesimpulan}, `versi_pengetahuan`. Riwayat adalah snapshot dan tidak dihitung ulang. Record lama dengan `intensitas` berupa list tetap dapat dibaca (`daftar_intensitas`).
 - `admin_config.json`: `{"password": {algoritma: "pbkdf2_sha256", iterasi, salt, hash}}` (salt acak 16 byte, 200.000 iterasi).
 - `riwayat_konsultasi.json` dan `admin_config.json` tidak dimasukkan ke git (berisi data customer/hash).
+
+## 8. Saran pengembangan (belum diimplementasikan)
+- **Katalog produk oli sebagai penyaring akhir, tanpa CF.** Alur: CF menentukan jenis oli → filter JASO → tampilkan contoh produk yang jenis bahan dasarnya sama dan JASO-nya memenuhi kebutuhan motor.
+  - Usulan struktur: `produk[]` {id, merek, nama_produk, id_rekomendasi (jenis bahan dasar), spesifikasi_jaso[], kekentalan_sae, sumber (kemasan/situs resmi), tanggal_cek}.
+  - Merek bukan hipotesis CF dan tidak diberi skor; produk diurutkan abjad dan diberi catatan "bukan rekomendasi merek; ikuti buku manual kendaraan".
+  - Dengan JASO diperiksa per produk, `spesifikasi_jaso` per jenis oli tidak lagi diperlukan sebagai nilai contoh.
+  - Rumus CF, kasus uji wajib, dan riwayat lama tidak berubah; riwayat baru dapat menyimpan snapshot produk yang ditampilkan.
